@@ -1,5 +1,6 @@
 GRANT EXECUTE ON helios_logger.logger TO helios_core;
 GRANT EXECUTE ON helios_logger.logger TO helios_stg;
+GRANT EXECUTE ON helios_logger.logger TO helios_service;
 GRANT EXECUTE ON helios_logger.logger TO helios_apex;
 
 
