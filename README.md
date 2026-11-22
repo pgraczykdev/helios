@@ -79,8 +79,10 @@ flowchart LR
 
 ```text
 helios/
+├── apex/                            # Oracle APEX frontend application
+│   └── helios/                      # APEXlang (.apx) application source (App ID 100)
 ├── dags/                            # Apache Airflow DAGs (TaskFlow API)
-│   └── helios_elt_dag.py            # Primary ELT DAG: Extraction -> Staging -> Core
+│   └── helios_elt_dag.py            # Primary ELT DAG: Extraction -> Staging -> Core -> AI Insights
 ├── data/                            # Local data store
 │   ├── raw/                         # 🥉 Bronze Lake: raw 1:1 JSON payload dumps
 │   ├── watermarks/                  # Incremental temporal watermark registry
@@ -91,10 +93,13 @@ helios/
 │   ├── 01_logger/                   # OraOpenSource Logger 3.1.1 installer and grants
 │   ├── 02_stg/                      # Landing tables: STG_EMBER_*
 │   ├── 03_core/                     # Star schema: DIM_*, FACT_*, PKG_EMBER_ELT*, SmartDB views
-│   └── 04_apex/                     # Synonyms, SQL Macro package PKG_APEX_QUERIES, APEXlang (.apx)
+│   └── 04_apex/                     # Synonyms and SQL Macro package PKG_APEX_QUERIES
+├── infrastructure/                  # Isolated local infrastructure stacks
+│   └── oracle/                      # Local Oracle AI DB 26ai Free + ORDS/APEX Docker setup
 ├── src/helios/                      # Application Python package
+│   ├── agent/                       # GenAI Executive Insights agent (Google Gemini API)
 │   ├── client/                      # Ember Energy API HTTP client
-│   ├── db/                          # Oracle ADW connector (mTLS connection pool, context managers)
+│   ├── db/                          # DatabaseConnectorFactory & OracleDatabaseConnector (mTLS & TCP)
 │   └── elt/                         # ELT pipeline modules: extraction (E), load (L), transform (T)
 ├── tests/                           # Test suite
 │   ├── unit/                        # Fast unit tests with MagicMock
@@ -121,20 +126,30 @@ Create a `.env` file in the project root:
 # Ember Energy API
 EMBER_API_KEY=your_ember_api_key_here
 
-# Database Connection (Oracle ADW)
+# Database Connection (Oracle ADW mTLS or local TCP)
+DB_TYPE=ORACLE
 ORACLE_DSN=your_db_low
 ORACLE_WALLET_DIR=./wallet/wallet_ADW
 ORACLE_WALLET_PASSWORD=your_wallet_password
 
+# Optional: Connection Pool Tuning (defaults: 1 / 4 / 1)
+ORACLE_POOL_MIN=1
+ORACLE_POOL_MAX=4
+ORACLE_POOL_INCREMENT=1
+
 # Pipeline Schema Credentials
-HELIOS_STG_USER=helios_stg
-HELIOS_STG_PASSWORD=your_stg_password
-HELIOS_CORE_USER=helios_core
+HELIOS_STAGING_USER=HELIOS_STG
+HELIOS_STAGING_PASSWORD=your_stg_password
+HELIOS_CORE_USER=HELIOS_CORE
 HELIOS_CORE_PASSWORD=your_core_password
 
-# Optional: Admin Account (for integration tests and admin tasks)
-ORACLE_ADMIN_USER=admin
+# Optional: Additional Accounts (admin, logger, apex)
+ORACLE_ADMIN_USER=ADMIN
 ORACLE_ADMIN_PASSWORD=your_admin_password
+
+# Google Gemini API (AI Executive Insights)
+GEMINI_API_KEY=your_gemini_api_key_here
+GEMINI_MODEL=gemini-2.5-flash
 ```
 
 ### 3. Python Environment Setup

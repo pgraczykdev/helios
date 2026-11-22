@@ -60,7 +60,18 @@ GRANT CREATE SESSION,
     TO helios_core;
 
 -- ----------------------------------------------------------------------------
--- 4. PRESENTATION LAYER PRIVILEGES (HELIOS_APEX)
+-- 4. SERVICE LAYER PRIVILEGES (HELIOS_SERVICE)
+-- ----------------------------------------------------------------------------
+GRANT CREATE SESSION,
+        CREATE TABLE,
+        CREATE SEQUENCE,
+        CREATE VIEW,
+        CREATE PROCEDURE,
+        CREATE SYNONYM
+    TO helios_service;
+
+-- ----------------------------------------------------------------------------
+-- 5. PRESENTATION LAYER PRIVILEGES (HELIOS_APEX)
 -- ----------------------------------------------------------------------------
 GRANT CREATE SESSION,
         CREATE VIEW,
