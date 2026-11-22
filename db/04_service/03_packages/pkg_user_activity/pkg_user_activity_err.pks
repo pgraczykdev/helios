@@ -20,8 +20,8 @@ CREATE OR REPLACE PACKAGE helios_service.pkg_user_activity_err AS
     e_user_not_found EXCEPTION;
 
     -- Pragma Exception Bindings
-    PRAGMA EXCEPTION_INIT(e_invalid_input,  -20140);
-    PRAGMA EXCEPTION_INIT(e_user_not_found, -20141);
+    PRAGMA EXCEPTION_INIT(e_invalid_input,  gc_err_code_invalid_input);
+    PRAGMA EXCEPTION_INIT(e_user_not_found, gc_err_code_user_not_found);
 
 END pkg_user_activity_err;
 /

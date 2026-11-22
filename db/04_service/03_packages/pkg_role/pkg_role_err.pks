@@ -23,9 +23,9 @@ CREATE OR REPLACE PACKAGE helios_service.pkg_role_err AS
     e_user_not_found EXCEPTION;
 
     -- Pragma Exception Bindings
-    PRAGMA EXCEPTION_INIT(e_invalid_input,  -20120);
-    PRAGMA EXCEPTION_INIT(e_role_not_found, -20121);
-    PRAGMA EXCEPTION_INIT(e_user_not_found, -20122);
+    PRAGMA EXCEPTION_INIT(e_invalid_input,  gc_err_code_invalid_input);
+    PRAGMA EXCEPTION_INIT(e_role_not_found, gc_err_code_role_not_found);
+    PRAGMA EXCEPTION_INIT(e_user_not_found, gc_err_code_user_not_found);
 
 END pkg_role_err;
 /

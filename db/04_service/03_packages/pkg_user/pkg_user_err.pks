@@ -32,12 +32,12 @@ CREATE OR REPLACE PACKAGE helios_service.pkg_user_err AS
     e_invalid_credentials EXCEPTION;
 
     -- Pragma Exception Bindings
-    PRAGMA EXCEPTION_INIT(e_invalid_input,       -20100);
-    PRAGMA EXCEPTION_INIT(e_weak_password,       -20101);
-    PRAGMA EXCEPTION_INIT(e_user_exists,         -20102);
-    PRAGMA EXCEPTION_INIT(e_email_exists,        -20103);
-    PRAGMA EXCEPTION_INIT(e_user_not_found,      -20104);
-    PRAGMA EXCEPTION_INIT(e_invalid_credentials, -20105);
+    PRAGMA EXCEPTION_INIT(e_invalid_input,       gc_err_code_invalid_input);
+    PRAGMA EXCEPTION_INIT(e_weak_password,       gc_err_code_weak_password);
+    PRAGMA EXCEPTION_INIT(e_user_exists,         gc_err_code_user_exists);
+    PRAGMA EXCEPTION_INIT(e_email_exists,        gc_err_code_email_exists);
+    PRAGMA EXCEPTION_INIT(e_user_not_found,      gc_err_code_user_not_found);
+    PRAGMA EXCEPTION_INIT(e_invalid_credentials, gc_err_code_invalid_creds);
 
 END pkg_user_err;
 /
