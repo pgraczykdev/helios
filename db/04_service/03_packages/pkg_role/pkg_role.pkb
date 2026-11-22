@@ -4,9 +4,6 @@ CREATE OR REPLACE PACKAGE BODY helios_service.pkg_role AS
     -- Package Body: helios_service.pkg_role
     -- Description: Implementation of RBAC role management, role assignment,
     --              revocation, and active user authorization checks.
-    -- Standards: Explicit CHAR semantics, anchored types, uppercase keywords,
-    --            lowercase identifiers, native Oracle 23ai/26ai SQL BOOLEAN,
-    --            Enterprise Logger instrumentation.
     -- ========================================================================
 
     gc_scope_prefix CONSTANT VARCHAR2(31 CHAR) := LOWER($$PLSQL_UNIT) || '.';

@@ -5,8 +5,6 @@ CREATE OR REPLACE PACKAGE helios_service.pkg_role AS
     -- Description: Role-Based Access Control (RBAC) management package for
     --              creating roles, assigning/revoking user roles, and checking
     --              active user role membership for Oracle APEX Authorization.
-    -- Standards: Explicit CHAR semantics, anchored types, uppercase keywords,
-    --            lowercase identifiers, Enterprise Logger instrumentation.
     -- Documentation: PLDoc / Javadoc standard with @param, @return, @throws.
     -- ========================================================================
 

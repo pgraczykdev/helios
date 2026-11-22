@@ -4,8 +4,6 @@ CREATE OR REPLACE PACKAGE helios_core.pkg_ember_elt_err AS
     -- Package: helios_core.pkg_ember_elt_err (Specification Only)
     -- Description: Central definition of custom application exceptions and
     --              Oracle error code mappings (-20001, -20010 to -20015) for ELT.
-    -- Standards: Specification-only pattern, explicit CHAR semantics,
-    --            uppercase keywords, lowercase identifiers.
     -- ========================================================================
 
     -- Error Codes (Oracle User-Defined Range: -20999 to -20000)

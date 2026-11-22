@@ -4,7 +4,6 @@ CREATE OR REPLACE PACKAGE BODY helios_core.pkg_ember_elt_utl AS
     -- Package: helios_core.pkg_ember_elt_utl (Body)
     -- Description: Implementation of ELT pipeline utilities, telemetry,
     --              and result builders (success, error, and step error handling).
-    -- Standards: Full Logger instrumentation, explicit CHAR, uppercase SQL.
     -- ========================================================================
 
     gc_scope_prefix CONSTANT VARCHAR2(31 CHAR) := LOWER($$PLSQL_UNIT) || '.';

@@ -4,8 +4,6 @@ CREATE OR REPLACE PACKAGE helios_service.pkg_user_activity_const AS
     -- Package: helios_service.pkg_user_activity_const (Specification Only)
     -- Description: Central Single Source of Truth (SSOT) for all user activity
     --              audit event types persisted in USER_ACTIVITY_TBL.
-    -- Standards: Specification-only pattern, explicit CHAR semantics,
-    --            uppercase keywords, lowercase identifiers.
     -- Documentation: PLDoc / Javadoc standard.
     -- ========================================================================
 

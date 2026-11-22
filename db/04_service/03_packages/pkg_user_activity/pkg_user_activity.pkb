@@ -4,8 +4,6 @@ CREATE OR REPLACE PACKAGE BODY helios_service.pkg_user_activity AS
     -- Package Body: helios_service.pkg_user_activity
     -- Description: Implementation of transactional and autonomous user activity
     --              auditing for USER_ACTIVITY_TBL.
-    -- Standards: Explicit CHAR semantics, anchored types, uppercase keywords,
-    --            lowercase identifiers, Enterprise Logger instrumentation.
     -- ========================================================================
 
     gc_scope_prefix CONSTANT VARCHAR2(31 CHAR) := LOWER($$PLSQL_UNIT) || '.';

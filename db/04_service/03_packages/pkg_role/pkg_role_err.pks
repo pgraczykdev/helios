@@ -5,8 +5,6 @@ CREATE OR REPLACE PACKAGE helios_service.pkg_role_err AS
     -- Description: Central definition of custom application exceptions and
     --              Oracle error code mappings (-20120 to -20122) for RBAC
     --              role management operations.
-    -- Standards: Specification-only pattern, explicit CHAR semantics,
-    --            uppercase keywords, lowercase identifiers.
     -- ========================================================================
 
     -- Error Codes (Oracle User-Defined Range: -20120 to -20122)

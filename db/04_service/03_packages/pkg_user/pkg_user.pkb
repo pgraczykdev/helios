@@ -6,9 +6,6 @@ CREATE OR REPLACE PACKAGE BODY helios_service.pkg_user AS
     --              Oracle DBMS_CRYPTO, user registration, APEX authentication,
     --              account lifecycle management, and activity auditing.
     -- Security: Plain-text passwords and hashes are NEVER written to Logger.
-    -- Standards: Explicit CHAR semantics, anchored types, uppercase keywords,
-    --            lowercase identifiers, native Oracle 23ai/26ai SQL BOOLEAN,
-    --            Enterprise Logger instrumentation.
     -- ========================================================================
 
     gc_scope_prefix CONSTANT VARCHAR2(31 CHAR) := LOWER($$PLSQL_UNIT) || '.';

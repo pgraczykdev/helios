@@ -4,8 +4,6 @@ CREATE OR REPLACE PACKAGE helios_service.pkg_user_activity AS
     -- Package: helios_service.pkg_user_activity (Specification)
     -- Description: Dedicated TAPI and audit service package for recording user
     --              lifecycle, authentication, and RBAC events in USER_ACTIVITY_TBL.
-    -- Standards: Explicit CHAR semantics, anchored types, uppercase keywords,
-    --            lowercase identifiers, Enterprise Logger instrumentation.
     -- Documentation: PLDoc / Javadoc standard with @param, @return, @throws.
     -- ========================================================================
 

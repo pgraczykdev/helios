@@ -5,8 +5,6 @@ CREATE OR REPLACE PACKAGE helios_service.pkg_user_activity_err AS
     -- Description: Central definition of custom application exceptions and
     --              Oracle error code mappings (-20140 to -20141) for user
     --              activity auditing operations.
-    -- Standards: Specification-only pattern, explicit CHAR semantics,
-    --            uppercase keywords, lowercase identifiers.
     -- ========================================================================
 
     -- Error Codes (Allocated Package Range: -20140 to -20159)

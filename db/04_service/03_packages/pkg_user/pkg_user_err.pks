@@ -5,8 +5,6 @@ CREATE OR REPLACE PACKAGE helios_service.pkg_user_err AS
     -- Description: Central definition of custom application exceptions and
     --              Oracle error code mappings (-20100 to -20105) for user
     --              management and authentication operations.
-    -- Standards: Specification-only pattern, explicit CHAR semantics,
-    --            uppercase keywords, lowercase identifiers.
     -- ========================================================================
 
     -- Error Codes (Oracle User-Defined Range: -20100 to -20105)

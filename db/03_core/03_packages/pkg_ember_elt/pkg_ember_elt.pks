@@ -4,8 +4,6 @@ CREATE OR REPLACE PACKAGE helios_core.pkg_ember_elt AS
     -- Package: helios_core.pkg_ember_elt (Specification)
     -- Description: Core ELT transformation package. Loads staging data into
     --              the Star Schema dimensions and facts with idempotent MERGE.
-    -- Standards: Explicit CHAR semantics, anchored types, uppercase keywords,
-    --            lowercase identifiers, functional result record contract.
     -- Documentation: PLDoc / Javadoc standard with @param and @return.
     -- ========================================================================
 

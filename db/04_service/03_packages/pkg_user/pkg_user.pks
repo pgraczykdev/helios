@@ -5,8 +5,6 @@ CREATE OR REPLACE PACKAGE helios_service.pkg_user AS
     -- Description: User registration, PBKDF2-HMAC-SHA512 password hashing via
     --              DBMS_CRYPTO, Oracle APEX custom authentication, account
     --              lifecycle management, and user activity auditing.
-    -- Standards: Explicit CHAR semantics, anchored types, uppercase keywords,
-    --            lowercase identifiers, Enterprise Logger instrumentation.
     -- Documentation: PLDoc / Javadoc standard with @param, @return, @throws.
     -- ========================================================================
 

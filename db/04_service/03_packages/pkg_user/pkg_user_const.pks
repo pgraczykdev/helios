@@ -4,8 +4,6 @@ CREATE OR REPLACE PACKAGE helios_service.pkg_user_const AS
     -- Package: helios_service.pkg_user_const (Specification Only)
     -- Description: Central repository for user authentication, PBKDF2 password
     --              hashing parameters, and email validation regex.
-    -- Standards: Specification-only pattern, explicit CHAR semantics,
-    --            uppercase keywords, lowercase identifiers.
     -- Documentation: PLDoc / Javadoc standard.
     -- ========================================================================
 
