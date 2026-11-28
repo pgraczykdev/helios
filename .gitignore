@@ -79,3 +79,6 @@ data/*
 
 # AI config files .md
 GEMINI.md
+
+# Local dev scripts
+dev-scripts/

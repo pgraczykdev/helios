@@ -1,0 +1,9 @@
+GRANT EXECUTE ON helios_service.pkg_user_activity       TO helios_apex;
+GRANT EXECUTE ON helios_service.pkg_user_activity_const TO helios_apex;
+GRANT EXECUTE ON helios_service.pkg_user_activity_err   TO helios_apex;
+GRANT EXECUTE ON helios_service.pkg_role                TO helios_apex;
+GRANT EXECUTE ON helios_service.pkg_role_const          TO helios_apex;
+GRANT EXECUTE ON helios_service.pkg_role_err            TO helios_apex;
+GRANT EXECUTE ON helios_service.pkg_user                TO helios_apex;
+GRANT EXECUTE ON helios_service.pkg_user_const          TO helios_apex;
+GRANT EXECUTE ON helios_service.pkg_user_err            TO helios_apex;

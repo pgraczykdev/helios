@@ -10,25 +10,25 @@
     -- ----------------------------------------------------------------------------
     -- STEP 0: ADMINISTRATIVE SETUP (Users, Quotas, System Roles)
     -- ----------------------------------------------------------------------------
-    PROMPT [00_ADMIN] 1/7 Creating Helios schemas and assigning roles...
+    PROMPT [00_ADMIN] 1/8 Creating Helios schemas and assigning roles...
     @@00_admin/01_create_users_and_roles.sql
     
     -- ----------------------------------------------------------------------------
     -- STEP 1: LOGGING INFRASTRUCTURE (OraOpenSource Logger)
     -- ----------------------------------------------------------------------------
-    PROMPT [01_LOGGER] 2/7 Setting current schema to HELIOS_LOGGER...
+    PROMPT [01_LOGGER] 2/8 Setting current schema to HELIOS_LOGGER...
     ALTER SESSION SET CURRENT_SCHEMA = helios_logger;
     
     PROMPT [01_LOGGER] Installing OraOpenSource Logger objects...
     @@01_logger/logger_install.sql
     
-    PROMPT [01_LOGGER] Granting logger privileges to CORE, STG, and APEX...
+    PROMPT [01_LOGGER] Granting logger privileges to CORE, STG, SERVICE, and APEX...
     @@01_logger/grants_for_helios.sql
     
     -- ----------------------------------------------------------------------------
     -- STEP 2: STAGING LAYER (HELIOS_STG)
     -- ----------------------------------------------------------------------------
-    PROMPT [02_STG] 3/7 Setting current schema to HELIOS_STG...
+    PROMPT [02_STG] 3/8 Setting current schema to HELIOS_STG...
     ALTER SESSION SET CURRENT_SCHEMA = helios_stg;
 
     PROMPT [02_STG] Creating staging landing tables in HELIOS_STG...
@@ -40,7 +40,7 @@
     -- ----------------------------------------------------------------------------
     -- STEP 3: CORE DWH LAYER (HELIOS_CORE)
     -- ----------------------------------------------------------------------------
-    PROMPT [03_CORE] 4/7 Setting current schema to HELIOS_CORE...
+    PROMPT [03_CORE] 4/8 Setting current schema to HELIOS_CORE...
     ALTER SESSION SET CURRENT_SCHEMA = helios_core;
     
     PROMPT [03_CORE] Creating private synonyms to STG and LOGGER...
@@ -71,28 +71,82 @@
     PROMPT [03_CORE] Compiling pkg_ember_elt package body...
     @@03_core/03_packages/pkg_ember_elt/pkg_ember_elt.pkb
 
-    PROMPT [03_CORE] 5/7 Creating SmartDB analytical views...
+    PROMPT [03_CORE] 5/8 Creating SmartDB analytical views...
     @@03_core/04_views/01_analytical_views.sql
 
-    PROMPT [03_CORE] 6/7 Granting view access to HELIOS_APEX...
+    PROMPT [03_CORE] 6/8 Granting view access to HELIOS_APEX...
     @@03_core/04_views/02_grants_for_apex.sql
 
     -- ----------------------------------------------------------------------------
-    -- STEP 4: PRESENTATION LAYER (HELIOS_APEX)
+    -- STEP 4: SERVICE LAYER (HELIOS_SERVICE)
     -- ----------------------------------------------------------------------------
-    PROMPT [04_APEX] 7/7 Setting current schema to HELIOS_APEX...
+    PROMPT [04_SERVICE] 7/8 Setting current schema to HELIOS_SERVICE...
+    ALTER SESSION SET CURRENT_SCHEMA = helios_service;
+
+    PROMPT [04_SERVICE] Creating private synonyms to LOGGER...
+    @@04_service/01_synonyms/01_service_synonyms.sql
+
+    PROMPT [04_SERVICE] Creating authentication and RBAC tables...
+    @@04_service/02_tables/role_tbl.sql
+    @@04_service/02_tables/user_tbl.sql
+    @@04_service/02_tables/user_role_tbl.sql
+    @@04_service/02_tables/user_activity_tbl.sql
+
+    PROMPT [04_SERVICE] Compiling pkg_user_activity constants, error & package specifications...
+    @@04_service/03_packages/pkg_user_activity/pkg_user_activity_const.pks
+    @@04_service/03_packages/pkg_user_activity/pkg_user_activity_err.pks
+    @@04_service/03_packages/pkg_user_activity/pkg_user_activity.pks
+
+    PROMPT [04_SERVICE] Compiling pkg_user_activity package body...
+    @@04_service/03_packages/pkg_user_activity/pkg_user_activity.pkb
+
+    PROMPT [04_SERVICE] Compiling pkg_role constants, error & package specifications...
+    @@04_service/03_packages/pkg_role/pkg_role_const.pks
+    @@04_service/03_packages/pkg_role/pkg_role_err.pks
+    @@04_service/03_packages/pkg_role/pkg_role.pks
+
+    PROMPT [04_SERVICE] Compiling pkg_role package body...
+    @@04_service/03_packages/pkg_role/pkg_role.pkb
+
+    PROMPT [04_SERVICE] Compiling pkg_helios_crypto constants, error & package specifications...
+    @@04_service/03_packages/pkg_helios_crypto/pkg_helios_crypto_const.pks
+    @@04_service/03_packages/pkg_helios_crypto/pkg_helios_crypto_err.pks
+    @@04_service/03_packages/pkg_helios_crypto/pkg_helios_crypto.pks
+
+    PROMPT [04_SERVICE] Compiling pkg_helios_crypto package body...
+    @@04_service/03_packages/pkg_helios_crypto/pkg_helios_crypto.pkb
+
+    PROMPT [04_SERVICE] Compiling pkg_user constants, error & package specifications...
+    @@04_service/03_packages/pkg_user/pkg_user_const.pks
+    @@04_service/03_packages/pkg_user/pkg_user_err.pks
+    @@04_service/03_packages/pkg_user/pkg_user.pks
+
+    PROMPT [04_SERVICE] Compiling pkg_user package body...
+    @@04_service/03_packages/pkg_user/pkg_user.pkb
+
+    PROMPT [04_SERVICE] Seeding baseline RBAC roles (ADMIN, VIEWER) and admin user...
+    @@04_service/05_seed/01_seed_roles.sql
+    @@04_service/05_seed/02_seed_admin_user.sql
+
+    PROMPT [04_SERVICE] Granting service package access to HELIOS_APEX...
+    @@04_service/04_grants/01_grants_for_apex.sql
+
+    -- ----------------------------------------------------------------------------
+    -- STEP 5: PRESENTATION LAYER (HELIOS_APEX)
+    -- ----------------------------------------------------------------------------
+    PROMPT [05_APEX] 8/8 Setting current schema to HELIOS_APEX...
     ALTER SESSION SET CURRENT_SCHEMA = helios_apex;
 
-    PROMPT [04_APEX] Creating private synonyms pointing to CORE analytical views and Logger...
-    @@04_apex/01_synonyms/01_apex_synonyms.sql
+    PROMPT [05_APEX] Creating private synonyms pointing to CORE, SERVICE, and Logger...
+    @@05_apex/01_synonyms/01_apex_synonyms.sql
 
-    PROMPT [04_APEX] Compiling pkg_apex_queries constants, error & package specifications...
-    @@04_apex/02_packages/pkg_apex_queries/pkg_apex_queries_const.pks
-    @@04_apex/02_packages/pkg_apex_queries/pkg_apex_queries_err.pks
-    @@04_apex/02_packages/pkg_apex_queries/pkg_apex_queries.pks
+    PROMPT [05_APEX] Compiling pkg_apex_queries constants, error & package specifications...
+    @@05_apex/02_packages/pkg_apex_queries/pkg_apex_queries_const.pks
+    @@05_apex/02_packages/pkg_apex_queries/pkg_apex_queries_err.pks
+    @@05_apex/02_packages/pkg_apex_queries/pkg_apex_queries.pks
 
-    PROMPT [04_APEX] Compiling pkg_apex_queries package body...
-    @@04_apex/02_packages/pkg_apex_queries/pkg_apex_queries.pkb
+    PROMPT [05_APEX] Compiling pkg_apex_queries package body...
+    @@05_apex/02_packages/pkg_apex_queries/pkg_apex_queries.pkb
 
     PROMPT ========================================================================
     PROMPT HELIOS DATABASE DEPLOYMENT: COMPLETED SUCCESSFULLY!

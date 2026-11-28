@@ -25,6 +25,7 @@ BEGIN
     p_ensure_user(pi_username => 'helios_logger', pi_password => '<YOUR_SECURE_PASSWORD_HERE>', pi_tablespace => l_tablespace);
     p_ensure_user(pi_username => 'helios_stg', pi_password => '<YOUR_SECURE_PASSWORD_HERE>', pi_tablespace => l_tablespace);
     p_ensure_user(pi_username => 'helios_core', pi_password => '<YOUR_SECURE_PASSWORD_HERE>', pi_tablespace => l_tablespace);
+    p_ensure_user(pi_username => 'helios_service', pi_password => '<YOUR_SECURE_PASSWORD_HERE>', pi_tablespace => l_tablespace);
     p_ensure_user(pi_username => 'helios_apex', pi_password => '<YOUR_SECURE_PASSWORD_HERE>', pi_tablespace => l_tablespace);  
 END; 
 /
@@ -60,7 +61,20 @@ GRANT CREATE SESSION,
     TO helios_core;
 
 -- ----------------------------------------------------------------------------
--- 4. PRESENTATION LAYER PRIVILEGES (HELIOS_APEX)
+-- 4. SERVICE LAYER PRIVILEGES (HELIOS_SERVICE)
+-- ----------------------------------------------------------------------------
+GRANT CREATE SESSION,
+        CREATE TABLE,
+        CREATE SEQUENCE,
+        CREATE VIEW,
+        CREATE PROCEDURE,
+        CREATE SYNONYM
+    TO helios_service;
+
+GRANT EXECUTE ON sys.dbms_crypto TO helios_service;
+
+-- ----------------------------------------------------------------------------
+-- 5. PRESENTATION LAYER PRIVILEGES (HELIOS_APEX)
 -- ----------------------------------------------------------------------------
 GRANT CREATE SESSION,
         CREATE VIEW,

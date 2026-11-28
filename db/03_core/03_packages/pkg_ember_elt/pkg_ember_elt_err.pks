@@ -4,8 +4,6 @@ CREATE OR REPLACE PACKAGE helios_core.pkg_ember_elt_err AS
     -- Package: helios_core.pkg_ember_elt_err (Specification Only)
     -- Description: Central definition of custom application exceptions and
     --              Oracle error code mappings (-20001, -20010 to -20015) for ELT.
-    -- Standards: Specification-only pattern, explicit CHAR semantics,
-    --            uppercase keywords, lowercase identifiers.
     -- ========================================================================
 
     -- Error Codes (Oracle User-Defined Range: -20999 to -20000)
@@ -29,13 +27,13 @@ CREATE OR REPLACE PACKAGE helios_core.pkg_ember_elt_err AS
     e_emissions_failed        EXCEPTION;
 
     -- Pragma exception mapping to Oracle error codes
-    PRAGMA EXCEPTION_INIT(e_unknown_staging_table,   -20001);
-    PRAGMA EXCEPTION_INIT(e_dimensions_failed,       -20010);
-    PRAGMA EXCEPTION_INIT(e_generation_failed,       -20011);
-    PRAGMA EXCEPTION_INIT(e_capacity_failed,         -20012);
-    PRAGMA EXCEPTION_INIT(e_carbon_intensity_failed, -20013);
-    PRAGMA EXCEPTION_INIT(e_demand_failed,           -20014);
-    PRAGMA EXCEPTION_INIT(e_emissions_failed,        -20015);
+    PRAGMA EXCEPTION_INIT(e_unknown_staging_table,   gc_err_code_unknown_stg);
+    PRAGMA EXCEPTION_INIT(e_dimensions_failed,       gc_err_code_dimensions);
+    PRAGMA EXCEPTION_INIT(e_generation_failed,       gc_err_code_generation);
+    PRAGMA EXCEPTION_INIT(e_capacity_failed,         gc_err_code_capacity);
+    PRAGMA EXCEPTION_INIT(e_carbon_intensity_failed, gc_err_code_carbon_intensity);
+    PRAGMA EXCEPTION_INIT(e_demand_failed,           gc_err_code_demand);
+    PRAGMA EXCEPTION_INIT(e_emissions_failed,        gc_err_code_emissions);
 
 END pkg_ember_elt_err;
 /

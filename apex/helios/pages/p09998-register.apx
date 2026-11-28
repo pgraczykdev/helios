@@ -1,0 +1,295 @@
+page 9998 (
+    name: Register
+    alias: REGISTER
+    title: Register
+    appearance {
+        pageMode: modalDialog
+        dialogTemplate: @/modal-dialog
+        templateOptions: #DEFAULT#
+    }
+    navigation {
+        cursorFocus: doNotFocusCursor
+    }
+    security {
+        authentication: public
+        pageAccessProtection: argumentsMustHaveChecksum
+        formAutoComplete: false
+    }
+
+    region form (
+        name: Form
+        type: staticContent
+        layout {
+            sequence: 30
+            slot: contentBody
+        }
+        appearance {
+            template: @/standard
+            templateOptions: [
+                #DEFAULT#
+                t-Region--removeHeader js-removeLandmark
+                t-Region--noUI
+                t-Region--scrollBody
+            ]
+        }
+    )
+
+    pageItem P9998_EMAIL (
+        type: textField
+        label {
+            label: Email
+            alignment: left
+        }
+        settings {
+            subtype: email
+        }
+        layout {
+            sequence: 20
+            region: @form
+            slot: regionBody
+            alignment: left
+        }
+        appearance {
+            template: @/optional-floating
+            templateOptions: #DEFAULT#
+            width: 30
+        }
+        validation {
+            valueRequired: true
+        }
+        sessionState {
+            storage: request
+        }
+    )
+
+    pageItem P9998_PASSWORD (
+        type: password
+        label {
+            label: Password
+            alignment: left
+        }
+        settings {
+            submitWhenEnterPressed: false
+        }
+        layout {
+            sequence: 30
+            region: @form
+            slot: regionBody
+            alignment: left
+        }
+        appearance {
+            template: @/optional-floating
+            templateOptions: #DEFAULT#
+            icon: fa-key
+            width: 40
+            valuePlaceholder: Password
+        }
+        validation {
+            valueRequired: true
+        }
+        advanced {
+            customAttributes: autocomplete="current-password"
+        }
+        sessionState {
+            storage: request
+        }
+        help {
+            inlineHelpText: Password should contain at least 8 characters.
+        }
+    )
+
+    pageItem P9998_REPEAT_PASSWORD (
+        type: password
+        label {
+            label: Repeat password
+            alignment: left
+        }
+        settings {
+            submitWhenEnterPressed: false
+        }
+        layout {
+            sequence: 40
+            region: @form
+            slot: regionBody
+            alignment: left
+        }
+        appearance {
+            template: @/optional-floating
+            templateOptions: #DEFAULT#
+            icon: fa-key
+            width: 40
+            valuePlaceholder: Password
+        }
+        validation {
+            valueRequired: true
+        }
+        advanced {
+            customAttributes: autocomplete="current-password"
+        }
+        sessionState {
+            storage: request
+        }
+    )
+
+    pageItem P9998_USERNAME (
+        type: textField
+        label {
+            label: Username
+            alignment: left
+        }
+        layout {
+            sequence: 10
+            region: @form
+            slot: regionBody
+            alignment: left
+        }
+        appearance {
+            template: @/optional-floating
+            templateOptions: #DEFAULT#
+            width: 30
+        }
+        validation {
+            valueRequired: true
+        }
+        sessionState {
+            storage: request
+        }
+    )
+
+    button cancel (
+        buttonName: CANCEL
+        label: Cancel
+        layout {
+            sequence: 10
+            region: @form
+            slot: close
+        }
+        appearance {
+            buttonTemplate: @/text
+            hot: true
+            templateOptions: [
+                #DEFAULT#
+                t-Button--large
+            ]
+        }
+        behavior {
+            action: definedByDynamicAction
+        }
+    )
+
+    button save (
+        buttonName: SAVE
+        label: Save
+        layout {
+            sequence: 10
+            region: @form
+            slot: change
+        }
+        appearance {
+            buttonTemplate: @/text
+            hot: true
+            templateOptions: [
+                #DEFAULT#
+                t-Button--large
+                t-Button--primary
+            ]
+        }
+        behavior {
+            warnOnUnsavedChanges: doNotCheck
+        }
+    )
+
+    dynamicAction dialog-closed-cancel (
+        name: "[Dialog Closed] Cancel"
+        execution {
+            sequence: 10
+        }
+        when {
+            event: click
+            selectionType: button
+            button: @cancel
+        }
+
+        action native-dialog-close (
+            action: closeDialog
+            execution {
+                sequence: 10
+                fireOnInit: false
+            }
+        )
+
+    )
+
+    validation email-can-t-be-empty_1_1_1 (
+        name: Passwords must be identical
+        execution {
+            sequence: 50
+        }
+        validation {
+            plsqlExpression: (:P9998_PASSWORD = :P9998_REPEAT_PASSWORD)
+        }
+        error {
+            errorMessage: Passwords must be identical
+            associatedItem: @P9998_REPEAT_PASSWORD
+        }
+        serverSideCondition {
+            type: itemIsNotNull
+            item: P9998_PASSWORD
+        }
+    )
+
+    process execution-chain-register (
+        name: Execution Chain - Register
+        type: executionChain
+        execution {
+            sequence: 10
+        }
+        advanced {
+            executionMappingIdentifier: 29139874948400016
+        }
+    )
+
+    process new (
+        name: Close Dialog
+        type: closeDialog
+        executionChain: @execution-chain-register
+        execution {
+            sequence: 30
+        }
+        advanced {
+            executionMappingIdentifier: 29139942719400017
+        }
+    )
+
+    process register (
+        name: Register
+        type: executeCode
+        executionChain: @execution-chain-register
+        source {
+            plsqlCode:
+                ```plsql
+                DECLARE
+                    l_user_id  helios_service.pkg_user.t_user_id;
+                
+                BEGIN
+                    l_user_id := helios_service.pkg_user.f_register_user(
+                                    pi_username => :P9998_USERNAME,
+                                    pi_email    => :P9998_EMAIL,
+                                    pi_password => :P9998_PASSWORD
+                                );
+                END;
+                ```
+        }
+        execution {
+            sequence: 20
+        }
+        successMessage {
+            successMessage: Registration succesful
+        }
+        advanced {
+            executionMappingIdentifier: 29139616909400014
+        }
+    )
+
+)
+

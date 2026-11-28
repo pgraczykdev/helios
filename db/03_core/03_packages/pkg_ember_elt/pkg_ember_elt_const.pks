@@ -4,7 +4,6 @@ CREATE OR REPLACE PACKAGE helios_core.pkg_ember_elt_const AS
     -- Package: helios_core.pkg_ember_elt_const (Specification Only)
     -- Description: Central repository for ELT constants, staging table
     --              identifiers, status flags, and fuel categories.
-    -- Standards: Explicit CHAR semantics, uppercase keywords, lowercase identifiers.
     -- Documentation: PLDoc / Javadoc standard.
     -- ========================================================================
 

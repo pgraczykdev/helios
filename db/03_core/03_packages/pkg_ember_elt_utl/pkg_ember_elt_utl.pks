@@ -4,7 +4,6 @@ CREATE OR REPLACE PACKAGE helios_core.pkg_ember_elt_utl AS
     -- Package: helios_core.pkg_ember_elt_utl (Specification)
     -- Description: Utility functions, telemetry, and result record builders
     --              (success, error, and step error handling) for ELT pipeline.
-    -- Standards: Explicit CHAR semantics, uppercase keywords, lowercase identifiers.
     -- Documentation: PLDoc standard with @param and @return tags.
     -- ========================================================================
 

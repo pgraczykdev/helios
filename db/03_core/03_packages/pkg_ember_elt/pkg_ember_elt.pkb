@@ -4,9 +4,6 @@ CREATE OR REPLACE PACKAGE BODY helios_core.pkg_ember_elt AS
     -- Package Body: helios_core.pkg_ember_elt
     -- Description: Implementation of Star Schema dimensions merge, fact loads,
     --              and master ELT orchestration.
-    -- Standards: Explicit CHAR semantics, anchored types, uppercase keywords,
-    --            lowercase identifiers, functional result record contract.
-    --            Enterprise Logger instrumentation with scope prefix and params.
     -- Documentation: PLDoc / Javadoc standard with @param and @return.
     -- ========================================================================
 
