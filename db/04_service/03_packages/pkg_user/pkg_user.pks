@@ -3,8 +3,8 @@ CREATE OR REPLACE PACKAGE helios_service.pkg_user AS
     -- HELIOS DATA PLATFORM - SERVICE LAYER
     -- Package: helios_service.pkg_user (Specification)
     -- Description: User registration, PBKDF2-HMAC-SHA512 password hashing via
-    --              DBMS_CRYPTO, Oracle APEX custom authentication, account
-    --              lifecycle management, and user activity auditing.
+    --              pkg_helios_crypto, Oracle APEX custom authentication,
+    --              account lifecycle management, and user activity auditing.
     -- Documentation: PLDoc / Javadoc standard with @param, @return, @throws.
     -- ========================================================================
 
@@ -46,7 +46,7 @@ CREATE OR REPLACE PACKAGE helios_service.pkg_user AS
     ) RETURN BOOLEAN;
 
     /**
-     * Generates a salted PBKDF2-HMAC-SHA512 password hash using DBMS_CRYPTO.
+     * Generates a salted PBKDF2-HMAC-SHA512 password hash using pkg_helios_crypto.
      * Output format: pbkdf2_hmac_sha512$<iterations>$<salt_hex>$<hash_hex>.
      *
      * @param  pi_password Plain-text password to hash.
@@ -76,7 +76,7 @@ CREATE OR REPLACE PACKAGE helios_service.pkg_user AS
      *
      * @param  pi_username  Unique login name (normalized to lowercase).
      * @param  pi_email     Unique email address (normalized to lowercase).
-     * @param  pi_password  Plain-text password (validated and hashed via DBMS_CRYPTO).
+     * @param  pi_password  Plain-text password (validated and hashed via pkg_helios_crypto).
      * @param  pi_role_name Optional initial role name (defaults to pkg_role_const.gc_role_viewer).
      * @param  pi_is_active Initial account active status (defaults to FALSE, matching table default).
      * @param  pi_commit    Controls transaction autonomy: TRUE issues COMMIT on success.

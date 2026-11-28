@@ -3,74 +3,12 @@ CREATE OR REPLACE PACKAGE BODY helios_service.pkg_user AS
     -- HELIOS DATA PLATFORM - SERVICE LAYER
     -- Package Body: helios_service.pkg_user
     -- Description: Implementation of PBKDF2-HMAC-SHA512 password hashing via
-    --              Oracle DBMS_CRYPTO, user registration, APEX authentication,
+    --              pkg_helios_crypto, user registration, APEX authentication,
     --              account lifecycle management, and activity auditing.
     -- Security: Plain-text passwords and hashes are NEVER written to Logger.
     -- ========================================================================
 
     gc_scope_prefix CONSTANT VARCHAR2(31 CHAR) := LOWER($$PLSQL_UNIT) || '.';
-
-    -- ------------------------------------------------------------------------
-    -- PRIVATE HELPER: Constant-time RAW equality check
-    -- ------------------------------------------------------------------------
-    /**
-     * Compares two RAW buffers in constant time using XOR across all bytes
-     * without early exit to mitigate timing side-channel attacks.
-     *
-     * @param  pi_raw_a First RAW byte buffer.
-     * @param  pi_raw_b Second RAW byte buffer.
-     * @return TRUE if both buffers are non-null, equal in length, and identical.
-     */
-    FUNCTION f_constant_time_equals(
-        pi_raw_a IN RAW,
-        pi_raw_b IN RAW
-    ) RETURN BOOLEAN IS
-        l_len_a PLS_INTEGER;
-        l_len_b PLS_INTEGER;
-        l_xor   RAW(2000);
-        l_diff  PLS_INTEGER := 0;
-    BEGIN
-        IF pi_raw_a IS NULL OR pi_raw_b IS NULL THEN
-            RETURN FALSE;
-        END IF;
-
-        l_len_a := UTL_RAW.LENGTH(pi_raw_a);
-        l_len_b := UTL_RAW.LENGTH(pi_raw_b);
-
-        IF l_len_a <> l_len_b THEN
-            RETURN FALSE;
-        END IF;
-
-        l_xor := UTL_RAW.BIT_XOR(pi_raw_a, pi_raw_b);
-
-        FOR l_idx IN 1 .. l_len_a LOOP
-            IF UTL_RAW.SUBSTR(l_xor, l_idx, 1) <> HEXTORAW('00') THEN
-                l_diff := 1;
-            END IF;
-        END LOOP;
-
-        RETURN l_diff = 0;
-    END f_constant_time_equals;
-
-    -- ------------------------------------------------------------------------
-    -- PRIVATE HELPER: Resolve DBMS_CRYPTO PBKDF2 algorithm constant
-    -- ------------------------------------------------------------------------
-    /**
-     * Maps a stored algorithm identifier to its DBMS_CRYPTO constant.
-     *
-     * @param  pi_algo_name Stored algorithm descriptor (e.g. pbkdf2_hmac_sha512).
-     * @return Corresponding DBMS_CRYPTO KDF2 constant, or NULL if unsupported.
-     */
-    FUNCTION f_resolve_kdf_type(
-        pi_algo_name IN VARCHAR2
-    ) RETURN PLS_INTEGER IS
-    BEGIN
-        RETURN CASE LOWER(pi_algo_name)
-            WHEN pkg_user_const.gc_hash_algo_pbkdf2_sha512 THEN DBMS_CRYPTO.KDF2_HMAC_SHA2_512
-            WHEN pkg_user_const.gc_hash_algo_pbkdf2_sha256 THEN DBMS_CRYPTO.KDF2_HMAC_SHA2_256
-            ELSE NULL
-        END;
-    END f_resolve_kdf_type;
 
     -- ------------------------------------------------------------------------
     -- PRIVATE HELPER: Lookup user_id by username
@@ -187,7 +125,7 @@ CREATE OR REPLACE PACKAGE BODY helios_service.pkg_user AS
     -- 1. FUNCTION f_hash_password
     -- ------------------------------------------------------------------------
     /**
-     * Generates a salted PBKDF2-HMAC-SHA512 password hash using DBMS_CRYPTO.
+     * Generates a salted PBKDF2-HMAC-SHA512 password hash using pkg_helios_crypto.
      *
      * @param  pi_password Plain-text password to hash.
      * @return Self-contained salted hash string (algorithm$iterations$salt_hex$hash_hex).
@@ -210,18 +148,20 @@ CREATE OR REPLACE PACKAGE BODY helios_service.pkg_user AS
             );
         END IF;
 
-        l_salt_raw := DBMS_CRYPTO.RANDOMBYTES(pkg_user_const.gc_pbkdf2_salt_bytes);
-
-        l_derived_raw := DBMS_CRYPTO.PBKDF2(
-            typ    => DBMS_CRYPTO.KDF2_HMAC_SHA2_512,
-            pass   => UTL_I18N.STRING_TO_RAW(pi_password, pkg_user_const.gc_password_charset),
-            salt   => l_salt_raw,
-            iter   => pkg_user_const.gc_pbkdf2_iterations,
-            keylen => pkg_user_const.gc_pbkdf2_keylen_bytes
+        l_salt_raw := pkg_helios_crypto.f_random_bytes(
+            pi_num_bytes => pkg_helios_crypto_const.gc_default_salt_bytes
         );
 
-        l_hash_str := pkg_user_const.gc_hash_algo_pbkdf2_sha512
-                      || pkg_user_const.gc_hash_delimiter || TO_CHAR(pkg_user_const.gc_pbkdf2_iterations)
+        l_derived_raw := pkg_helios_crypto.f_pbkdf2(
+            pi_password   => pi_password,
+            pi_salt       => l_salt_raw,
+            pi_iterations => pkg_helios_crypto_const.gc_default_pbkdf2_iterations,
+            pi_key_length => pkg_helios_crypto_const.gc_default_keylen_bytes,
+            pi_algo_name  => pkg_helios_crypto_const.gc_algo_pbkdf2_sha512
+        );
+
+        l_hash_str := pkg_helios_crypto_const.gc_algo_pbkdf2_sha512
+                      || pkg_user_const.gc_hash_delimiter || TO_CHAR(pkg_helios_crypto_const.gc_default_pbkdf2_iterations)
                       || pkg_user_const.gc_hash_delimiter || RAWTOHEX(l_salt_raw)
                       || pkg_user_const.gc_hash_delimiter || RAWTOHEX(l_derived_raw);
 
@@ -238,7 +178,7 @@ CREATE OR REPLACE PACKAGE BODY helios_service.pkg_user AS
     -- ------------------------------------------------------------------------
     /**
      * Verifies a plain-text password against a stored PBKDF2 hash string using
-     * constant-time comparison.
+     * constant-time comparison via pkg_helios_crypto.
      *
      * @param  pi_password    Plain-text password candidate to verify.
      * @param  pi_stored_hash Stored hash string from USER_TBL.PASSWORD_HASH.
@@ -254,7 +194,6 @@ CREATE OR REPLACE PACKAGE BODY helios_service.pkg_user AS
         l_pos3         PLS_INTEGER;
         l_pos4         PLS_INTEGER;
         l_algo_name    VARCHAR2(50 CHAR);
-        l_kdf_type     PLS_INTEGER;
         l_iterations   PLS_INTEGER;
         l_salt_raw     RAW(64);
         l_expected_raw RAW(128);
@@ -284,10 +223,11 @@ CREATE OR REPLACE PACKAGE BODY helios_service.pkg_user AS
         END IF;
 
         l_algo_name  := SUBSTR(pi_stored_hash, 1, l_pos1 - 1);
-        l_kdf_type   := f_resolve_kdf_type(pi_algo_name => l_algo_name);
         l_iterations := TO_NUMBER(SUBSTR(pi_stored_hash, l_pos1 + 1, l_pos2 - l_pos1 - 1));
 
-        IF l_kdf_type IS NULL OR l_iterations <= 0 THEN
+        IF NOT pkg_helios_crypto.f_is_supported_pbkdf2_algo(pi_algo_name => l_algo_name)
+           OR l_iterations <= 0
+        THEN
             logger.log_warn(p_text => 'Unsupported hash algorithm or invalid iteration count', p_scope => lc_scope);
             RETURN FALSE;
         END IF;
@@ -295,15 +235,15 @@ CREATE OR REPLACE PACKAGE BODY helios_service.pkg_user AS
         l_salt_raw     := HEXTORAW(SUBSTR(pi_stored_hash, l_pos2 + 1, l_pos3 - l_pos2 - 1));
         l_expected_raw := HEXTORAW(SUBSTR(pi_stored_hash, l_pos3 + 1));
 
-        l_computed_raw := DBMS_CRYPTO.PBKDF2(
-            typ    => l_kdf_type,
-            pass   => UTL_I18N.STRING_TO_RAW(pi_password, pkg_user_const.gc_password_charset),
-            salt   => l_salt_raw,
-            iter   => l_iterations,
-            keylen => UTL_RAW.LENGTH(l_expected_raw)
+        l_computed_raw := pkg_helios_crypto.f_pbkdf2(
+            pi_password   => pi_password,
+            pi_salt       => l_salt_raw,
+            pi_iterations => l_iterations,
+            pi_key_length => UTL_RAW.LENGTH(l_expected_raw),
+            pi_algo_name  => l_algo_name
         );
 
-        l_is_match := f_constant_time_equals(
+        l_is_match := pkg_helios_crypto.f_constant_time_equals(
             pi_raw_a => l_computed_raw,
             pi_raw_b => l_expected_raw
         );
@@ -325,7 +265,7 @@ CREATE OR REPLACE PACKAGE BODY helios_service.pkg_user AS
      *
      * @param  pi_username  Unique login name (normalized to lowercase).
      * @param  pi_email     Unique email address (normalized to lowercase).
-     * @param  pi_password  Plain-text password (validated and hashed via DBMS_CRYPTO).
+     * @param  pi_password  Plain-text password (validated and hashed via pkg_helios_crypto).
      * @param  pi_role_name Optional initial role name (defaults to pkg_role_const.gc_role_viewer).
      * @param  pi_is_active Initial account active status (defaults to FALSE, matching table default).
      * @param  pi_commit    Controls transaction autonomy: TRUE issues COMMIT on success.

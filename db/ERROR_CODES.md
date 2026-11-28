@@ -16,7 +16,8 @@ To prevent collisions across schemas and packages, Helios allocates **100 codes 
 | **`HELIOS_SERVICE`** | `-20100` .. `-20199` | `pkg_user_err` | `-20100` .. `-20119` | `-20100`..`-20105` | Active |
 | **`HELIOS_SERVICE`** | `-20100` .. `-20199` | `pkg_role_err` | `-20120` .. `-20139` | `-20120`..`-20122` | Active |
 | **`HELIOS_SERVICE`** | `-20100` .. `-20199` | `pkg_user_activity_err` | `-20140` .. `-20159` | `-20140`..`-20141` | Active |
-| **`HELIOS_SERVICE`** | `-20100` .. `-20199` | *Future SERVICE packages* | `-20160` .. `-20199` | — | Reserve |
+| **`HELIOS_SERVICE`** | `-20100` .. `-20199` | `pkg_helios_crypto_err` | `-20160` .. `-20179` | `-20160`..`-20161` | Active |
+| **`HELIOS_SERVICE`** | `-20100` .. `-20199` | *Future SERVICE packages* | `-20180` .. `-20199` | — | Reserve |
 | **`HELIOS_APEX`** | `-20200` .. `-20299` | `pkg_apex_queries_err` | `-20200` .. `-20219` | *(none yet)* | Reserved |
 | **`HELIOS_APEX`** | `-20200` .. `-20299` | *Future APEX packages* | `-20220` .. `-20299` | — | Reserve |
 | **`HELIOS_STG`** | `-20300` .. `-20399` | *Future STG packages* | `-20300` .. `-20399` | — | Reserve |
@@ -79,6 +80,17 @@ Source: `db/04_service/03_packages/pkg_user_activity/pkg_user_activity_err.pks`
 | :--- | :--- | :--- | :--- |
 | `-20140` | `gc_err_code_invalid_input` | `e_invalid_input` | Missing or blank `pi_user_id`, `pi_username`, or `pi_activity_type` |
 | `-20141` | `gc_err_code_user_not_found` | `e_user_not_found` | Target user does not exist in `USER_TBL` when logging activity by username |
+
+---
+
+### `HELIOS_SERVICE.pkg_helios_crypto_err` (`-20160` .. `-20179`)
+
+Source: `db/04_service/03_packages/pkg_helios_crypto/pkg_helios_crypto_err.pks`
+
+| Code | Constant | Named Exception | Description |
+| :--- | :--- | :--- | :--- |
+| `-20160` | `gc_err_code_invalid_input` | `e_invalid_input` | Missing, NULL, or out-of-range cryptographic parameter (`pi_num_bytes`, `pi_password`, `pi_salt`, `pi_iterations`, `pi_key_length`) |
+| `-20161` | `gc_err_code_unsupported_algo` | `e_unsupported_algorithm` | Unsupported PBKDF2 algorithm descriptor passed to `f_pbkdf2` |
 
 ---
 
