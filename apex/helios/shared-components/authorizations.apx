@@ -12,3 +12,21 @@ authorization administration-rights (
     }
 )
 
+
+
+authorization viewer-rights (
+    name: Viewer Rights
+    type: plSqlFunctionBody
+    settings {
+        plsqlFunctionBody:
+            ```plsql
+            return helios_service.pkg_role.f_has_role(
+                pi_username  => apex_application.g_user,
+                pi_role_name => helios_service.pkg_role_const.gc_role_viewer
+            );
+            ```
+    }
+    error {
+        errorMessage: Insufficient privileges, user has no view rights
+    }
+)
