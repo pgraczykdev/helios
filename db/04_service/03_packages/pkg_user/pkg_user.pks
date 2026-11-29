@@ -97,19 +97,6 @@ CREATE OR REPLACE PACKAGE helios_service.pkg_user AS
     ) RETURN t_user_id;
 
     /**
-     * Verifies credentials for an active user and records LOGIN_SUCCESS or
-     * LOGIN_FAILED in USER_ACTIVITY_TBL via an autonomous transaction.
-     *
-     * @param  pi_username Username or login identifier (matched case-insensitively).
-     * @param  pi_password Plain-text password to verify.
-     * @return TRUE if the user exists, is active, and the password matches; FALSE otherwise.
-     */
-    FUNCTION f_verify_credentials(
-        pi_username IN t_username,
-        pi_password IN VARCHAR2
-    ) RETURN BOOLEAN;
-
-    /**
      * Oracle APEX Custom Authentication Scheme entrypoint.
      * Uses APEX-mandated parameter names (p_username, p_password) and delegates
      * to f_verify_credentials. Never raises unhandled exceptions to the login UI.
