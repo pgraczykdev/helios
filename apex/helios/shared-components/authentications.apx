@@ -7,7 +7,7 @@ authentication custom-auth (
     name: Custom Authentication
     type: custom
     settings {
-        authFunctionName: helios_service.pkg_user.f_authenticate()
+        authFunctionName: helios_service.pkg_user.f_authenticate
     }
 )
 

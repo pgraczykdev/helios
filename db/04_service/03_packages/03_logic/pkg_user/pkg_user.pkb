@@ -5,40 +5,16 @@ CREATE OR REPLACE PACKAGE BODY helios_service.pkg_user AS
     -- Description: Implementation of PBKDF2-HMAC-SHA512 password hashing via
     --              pkg_helios_crypto, user registration, APEX authentication,
     --              account lifecycle management, and activity auditing.
+    -- Data Access: Contains no SQL. All USER_TBL access is delegated to
+    --              pkg_tapi_user; this package owns normalization, validation,
+    --              and business rules.
+    -- Transactions: No COMMIT/ROLLBACK. The caller (Oracle APEX page
+    --              processing, SQLcl script) owns the transaction. Multi-DML
+    --              subprograms are all-or-nothing via SAVEPOINT / ROLLBACK TO.
     -- Security: Plain-text passwords and hashes are NEVER written to Logger.
     -- ========================================================================
 
     gc_scope_prefix CONSTANT VARCHAR2(31 CHAR) := LOWER($$PLSQL_UNIT) || '.';
-
-    -- ------------------------------------------------------------------------
-    -- PRIVATE HELPER: Lookup user_id by username
-    -- ------------------------------------------------------------------------
-    /**
-     * Resolves USER_ID for a normalized username or raises e_user_not_found.
-     *
-     * @param  pi_username Username (normalized case-insensitively).
-     * @return Matching USER_ID from USER_TBL.
-     * @throws -20104 If no matching user exists.
-     */
-    FUNCTION f_get_user_id(
-        pi_username IN t_username
-    ) RETURN t_user_id IS
-        l_user_id  t_user_id;
-        l_username t_username := LOWER(TRIM(pi_username));
-    BEGIN
-        SELECT user_id
-          INTO l_user_id
-          FROM helios_service.user_tbl
-         WHERE username = l_username;
-
-        RETURN l_user_id;
-    EXCEPTION
-        WHEN NO_DATA_FOUND THEN
-            RAISE_APPLICATION_ERROR(
-                pkg_user_err.gc_err_code_user_not_found,
-                pkg_user_err.gc_err_msg_user_not_found || l_username
-            );
-    END f_get_user_id;
 
     -- ------------------------------------------------------------------------
     -- 0.1 FUNCTION f_is_valid_email
@@ -74,21 +50,12 @@ CREATE OR REPLACE PACKAGE BODY helios_service.pkg_user AS
         pi_username IN t_username
     ) RETURN BOOLEAN IS
         l_username t_username := LOWER(TRIM(pi_username));
-        l_exists   BOOLEAN    := FALSE;
     BEGIN
         IF l_username IS NULL THEN
             RETURN FALSE;
         END IF;
 
-        SELECT CASE WHEN EXISTS (
-            SELECT 1
-              FROM helios_service.user_tbl
-             WHERE username = l_username
-        ) THEN TRUE ELSE FALSE END
-          INTO l_exists
-          FROM dual;
-
-        RETURN l_exists;
+        RETURN pkg_tapi_user.f_exists_username(pi_username => l_username);
     END f_user_exists;
 
     -- ------------------------------------------------------------------------
@@ -103,22 +70,13 @@ CREATE OR REPLACE PACKAGE BODY helios_service.pkg_user AS
     FUNCTION f_email_exists(
         pi_email IN t_email
     ) RETURN BOOLEAN IS
-        l_email  t_email := LOWER(TRIM(pi_email));
-        l_exists BOOLEAN := FALSE;
+        l_email t_email := LOWER(TRIM(pi_email));
     BEGIN
         IF l_email IS NULL THEN
             RETURN FALSE;
         END IF;
 
-        SELECT CASE WHEN EXISTS (
-            SELECT 1
-              FROM helios_service.user_tbl
-             WHERE email = l_email
-        ) THEN TRUE ELSE FALSE END
-          INTO l_exists
-          FROM dual;
-
-        RETURN l_exists;
+        RETURN pkg_tapi_user.f_exists_email(pi_email => l_email);
     END f_email_exists;
 
     -- ------------------------------------------------------------------------
@@ -268,21 +226,19 @@ CREATE OR REPLACE PACKAGE BODY helios_service.pkg_user AS
      * @param  pi_password  Plain-text password (validated and hashed via pkg_helios_crypto).
      * @param  pi_role_name Optional initial role name (defaults to pkg_role_const.gc_role_viewer).
      * @param  pi_is_active Initial account active status (defaults to FALSE, matching table default).
-     * @param  pi_commit    Controls transaction autonomy: TRUE issues COMMIT on success.
      * @return Surrogate primary key (USER_ID) of the newly created user.
      * @throws -20100 If username or email is missing or malformed.
      * @throws -20101 If password does not meet the minimum length policy.
      * @throws -20102 If username already exists.
      * @throws -20103 If email already exists.
-     * @throws -20121 If pi_role_name is specified and does not exist in ROLE_TBL.
+     * @throws -20185 If pi_role_name is specified and does not exist (pkg_tapi_role_err.e_role_not_found).
      */
     FUNCTION f_register_user(
         pi_username  IN t_username,
         pi_email     IN t_email,
         pi_password  IN VARCHAR2,
         pi_role_name IN pkg_role.t_role_name DEFAULT pkg_role_const.gc_role_viewer,
-        pi_is_active IN t_is_active DEFAULT FALSE,
-        pi_commit    IN BOOLEAN DEFAULT TRUE
+        pi_is_active IN t_is_active DEFAULT FALSE
     ) RETURN t_user_id IS
         lc_scope        CONSTANT VARCHAR2(100 CHAR) := gc_scope_prefix || 'f_register_user';
         l_params        logger.tab_param;
@@ -291,11 +247,12 @@ CREATE OR REPLACE PACKAGE BODY helios_service.pkg_user AS
         l_password_hash t_password_hash;
         l_user_id       t_user_id;
     BEGIN
+        SAVEPOINT sp_register_user;
+
         logger.append_param(p_params => l_params, p_name => 'pi_username', p_val => l_username);
         logger.append_param(p_params => l_params, p_name => 'pi_email', p_val => l_email);
         logger.append_param(p_params => l_params, p_name => 'pi_role_name', p_val => pi_role_name);
         logger.append_param(p_params => l_params, p_name => 'pi_is_active', p_val => pi_is_active);
-        logger.append_param(p_params => l_params, p_name => 'pi_commit', p_val => pi_commit);
         logger.log(p_text => 'START', p_scope => lc_scope, p_params => l_params);
 
         IF l_username IS NULL THEN
@@ -328,22 +285,12 @@ CREATE OR REPLACE PACKAGE BODY helios_service.pkg_user AS
 
         l_password_hash := f_hash_password(pi_password => pi_password);
 
-        INSERT INTO helios_service.user_tbl (
-            username,
-            email,
-            password_hash,
-            is_active,
-            created_at,
-            updated_at
-        ) VALUES (
-            l_username,
-            l_email,
-            l_password_hash,
-            pi_is_active,
-            CURRENT_TIMESTAMP,
-            CURRENT_TIMESTAMP
-        )
-        RETURNING user_id INTO l_user_id;
+        l_user_id := pkg_tapi_user.f_ins(
+            pi_username      => l_username,
+            pi_email         => l_email,
+            pi_password_hash => l_password_hash,
+            pi_is_active     => pi_is_active
+        );
 
         pkg_user_activity.p_log_activity(
             pi_user_id       => l_user_id,
@@ -353,13 +300,8 @@ CREATE OR REPLACE PACKAGE BODY helios_service.pkg_user AS
         IF TRIM(pi_role_name) IS NOT NULL THEN
             pkg_role.p_assign_role(
                 pi_username  => l_username,
-                pi_role_name => pi_role_name,
-                pi_commit    => FALSE
+                pi_role_name => pi_role_name
             );
-        END IF;
-
-        IF pi_commit THEN
-            COMMIT;
         END IF;
 
         logger.log_info(
@@ -370,9 +312,7 @@ CREATE OR REPLACE PACKAGE BODY helios_service.pkg_user AS
         RETURN l_user_id;
     EXCEPTION
         WHEN OTHERS THEN
-            IF pi_commit THEN
-                ROLLBACK;
-            END IF;
+            ROLLBACK TO sp_register_user;
             logger.log_error(p_text => 'Failed to register user', p_scope => lc_scope, p_params => l_params);
             RAISE;
     END f_register_user;
@@ -394,11 +334,9 @@ CREATE OR REPLACE PACKAGE BODY helios_service.pkg_user AS
     ) RETURN BOOLEAN IS
         lc_scope        CONSTANT VARCHAR2(100 CHAR) := gc_scope_prefix || 'f_verify_credentials';
         l_params        logger.tab_param;
-        l_username      t_username := LOWER(TRIM(pi_username));
-        l_user_id       t_user_id;
-        l_password_hash t_password_hash;
-        l_is_active     t_is_active;
-        l_is_valid      BOOLEAN := FALSE;
+        l_username t_username := LOWER(TRIM(pi_username));
+        l_user     pkg_tapi_user.t_row;
+        l_is_valid BOOLEAN := FALSE;
     BEGIN
         logger.append_param(p_params => l_params, p_name => 'pi_username', p_val => l_username);
         logger.log(p_text => 'START', p_scope => lc_scope, p_params => l_params);
@@ -409,23 +347,16 @@ CREATE OR REPLACE PACKAGE BODY helios_service.pkg_user AS
         END IF;
 
         BEGIN
-            SELECT user_id,
-                   password_hash,
-                   is_active
-              INTO l_user_id,
-                   l_password_hash,
-                   l_is_active
-              FROM helios_service.user_tbl
-             WHERE username = l_username;
+            l_user := pkg_tapi_user.f_get_row_by_username(pi_username => l_username);
         EXCEPTION
-            WHEN NO_DATA_FOUND THEN
+            WHEN pkg_tapi_user_err.e_user_not_found THEN
                 logger.log_warn(p_text => 'Authentication failed: unknown username', p_scope => lc_scope, p_params => l_params);
                 RETURN FALSE;
         END;
 
-        IF NOT l_is_active THEN
+        IF NOT l_user.is_active THEN
             pkg_user_activity.p_log_activity_autonomous(
-                pi_user_id       => l_user_id,
+                pi_user_id       => l_user.user_id,
                 pi_activity_type => pkg_user_activity_const.gc_act_login_failed
             );
             logger.log_warn(p_text => 'Authentication blocked: account inactive', p_scope => lc_scope, p_params => l_params);
@@ -434,18 +365,18 @@ CREATE OR REPLACE PACKAGE BODY helios_service.pkg_user AS
 
         l_is_valid := f_verify_password(
             pi_password    => pi_password,
-            pi_stored_hash => l_password_hash
+            pi_stored_hash => l_user.password_hash
         );
 
         IF l_is_valid THEN
             pkg_user_activity.p_log_activity_autonomous(
-                pi_user_id       => l_user_id,
+                pi_user_id       => l_user.user_id,
                 pi_activity_type => pkg_user_activity_const.gc_act_login_success
             );
             logger.log_info(p_text => 'Authentication succeeded for user: ' || l_username, p_scope => lc_scope);
         ELSE
             pkg_user_activity.p_log_activity_autonomous(
-                pi_user_id       => l_user_id,
+                pi_user_id       => l_user.user_id,
                 pi_activity_type => pkg_user_activity_const.gc_act_login_failed
             );
             logger.log_warn(p_text => 'Authentication failed: invalid password', p_scope => lc_scope, p_params => l_params);
@@ -497,47 +428,37 @@ CREATE OR REPLACE PACKAGE BODY helios_service.pkg_user AS
      * @param  pi_username     Username of the target account.
      * @param  pi_old_password Current plain-text password for verification.
      * @param  pi_new_password New plain-text password to hash and store.
-     * @param  pi_commit       Controls transaction autonomy: TRUE issues COMMIT on success.
      * @throws -20101 If new password does not meet the minimum length policy.
      * @throws -20105 If user does not exist, is inactive, or current password is invalid.
      */
     PROCEDURE p_change_password(
         pi_username     IN t_username,
         pi_old_password IN VARCHAR2,
-        pi_new_password IN VARCHAR2,
-        pi_commit       IN BOOLEAN DEFAULT TRUE
+        pi_new_password IN VARCHAR2
     ) IS
         lc_scope        CONSTANT VARCHAR2(100 CHAR) := gc_scope_prefix || 'p_change_password';
         l_params        logger.tab_param;
-        l_username      t_username := LOWER(TRIM(pi_username));
-        l_user_id       t_user_id;
-        l_stored_hash   t_password_hash;
-        l_is_active     t_is_active;
-        l_new_hash      t_password_hash;
+        l_username t_username := LOWER(TRIM(pi_username));
+        l_user     pkg_tapi_user.t_row;
+        l_new_hash t_password_hash;
     BEGIN
+        SAVEPOINT sp_change_password;
+
         logger.append_param(p_params => l_params, p_name => 'pi_username', p_val => l_username);
-        logger.append_param(p_params => l_params, p_name => 'pi_commit', p_val => pi_commit);
         logger.log(p_text => 'START', p_scope => lc_scope, p_params => l_params);
 
         BEGIN
-            SELECT user_id,
-                   password_hash,
-                   is_active
-              INTO l_user_id,
-                   l_stored_hash,
-                   l_is_active
-              FROM helios_service.user_tbl
-             WHERE username = l_username;
+            l_user := pkg_tapi_user.f_get_row_by_username(pi_username => l_username);
         EXCEPTION
-            WHEN NO_DATA_FOUND THEN
+            WHEN pkg_tapi_user_err.e_user_not_found THEN
                 RAISE_APPLICATION_ERROR(
                     pkg_user_err.gc_err_code_invalid_creds,
                     pkg_user_err.gc_err_msg_invalid_creds
                 );
         END;
 
-        IF NOT l_is_active
-           OR NOT f_verify_password(pi_password => pi_old_password, pi_stored_hash => l_stored_hash)
+        IF NOT l_user.is_active
+           OR NOT f_verify_password(pi_password => pi_old_password, pi_stored_hash => l_user.password_hash)
         THEN
             RAISE_APPLICATION_ERROR(
                 pkg_user_err.gc_err_code_invalid_creds,
@@ -547,27 +468,21 @@ CREATE OR REPLACE PACKAGE BODY helios_service.pkg_user AS
 
         l_new_hash := f_hash_password(pi_password => pi_new_password);
 
-        UPDATE helios_service.user_tbl
-           SET password_hash = l_new_hash,
-               updated_at    = CURRENT_TIMESTAMP
-         WHERE user_id = l_user_id;
-
-        pkg_user_activity.p_log_activity(
-            pi_user_id       => l_user_id,
-            pi_activity_type => pkg_user_activity_const.gc_act_password_changed
+        pkg_tapi_user.p_upd_password_hash(
+            pi_user_id       => l_user.user_id,
+            pi_password_hash => l_new_hash
         );
 
-        IF pi_commit THEN
-            COMMIT;
-        END IF;
+        pkg_user_activity.p_log_activity(
+            pi_user_id       => l_user.user_id,
+            pi_activity_type => pkg_user_activity_const.gc_act_password_changed
+        );
 
         logger.log_info(p_text => 'Password updated for user: ' || l_username, p_scope => lc_scope);
         logger.log(p_text => 'END', p_scope => lc_scope);
     EXCEPTION
         WHEN OTHERS THEN
-            IF pi_commit THEN
-                ROLLBACK;
-            END IF;
+            ROLLBACK TO sp_change_password;
             logger.log_error(p_text => 'Failed to change password', p_scope => lc_scope, p_params => l_params);
             RAISE;
     END p_change_password;
@@ -580,23 +495,23 @@ CREATE OR REPLACE PACKAGE BODY helios_service.pkg_user AS
      *
      * @param  pi_username  Username of the target account.
      * @param  pi_is_active Target active status (TRUE or FALSE).
-     * @param  pi_commit    Controls transaction autonomy: TRUE issues COMMIT on success.
      * @throws -20100 If pi_is_active is NULL.
-     * @throws -20104 If user does not exist.
+     * @throws -20180 If user does not exist (pkg_tapi_user_err.e_user_not_found).
      */
     PROCEDURE p_set_user_active(
         pi_username  IN t_username,
-        pi_is_active IN t_is_active,
-        pi_commit    IN BOOLEAN DEFAULT TRUE
+        pi_is_active IN t_is_active
     ) IS
         lc_scope   CONSTANT VARCHAR2(100 CHAR) := gc_scope_prefix || 'p_set_user_active';
         l_params   logger.tab_param;
+        l_username t_username := LOWER(TRIM(pi_username));
         l_user_id  t_user_id;
         l_act_type pkg_user_activity.t_activity_type;
     BEGIN
-        logger.append_param(p_params => l_params, p_name => 'pi_username', p_val => pi_username);
+        SAVEPOINT sp_set_user_active;
+
+        logger.append_param(p_params => l_params, p_name => 'pi_username', p_val => l_username);
         logger.append_param(p_params => l_params, p_name => 'pi_is_active', p_val => pi_is_active);
-        logger.append_param(p_params => l_params, p_name => 'pi_commit', p_val => pi_commit);
         logger.log(p_text => 'START', p_scope => lc_scope, p_params => l_params);
 
         IF pi_is_active IS NULL THEN
@@ -606,12 +521,12 @@ CREATE OR REPLACE PACKAGE BODY helios_service.pkg_user AS
             );
         END IF;
 
-        l_user_id := f_get_user_id(pi_username => pi_username);
+        l_user_id := pkg_tapi_user.f_get_id_by_username(pi_username => l_username);
 
-        UPDATE helios_service.user_tbl
-           SET is_active  = pi_is_active,
-               updated_at = CURRENT_TIMESTAMP
-         WHERE user_id = l_user_id;
+        pkg_tapi_user.p_upd_is_active(
+            pi_user_id   => l_user_id,
+            pi_is_active => pi_is_active
+        );
 
         l_act_type := CASE
             WHEN pi_is_active THEN pkg_user_activity_const.gc_act_account_activated
@@ -623,20 +538,14 @@ CREATE OR REPLACE PACKAGE BODY helios_service.pkg_user AS
             pi_activity_type => l_act_type
         );
 
-        IF pi_commit THEN
-            COMMIT;
-        END IF;
-
         logger.log_info(
-            p_text  => 'Updated active status for user ' || LOWER(TRIM(pi_username)) || ' to ' || CASE WHEN pi_is_active THEN 'TRUE' ELSE 'FALSE' END,
+            p_text  => 'Updated active status for user ' || l_username || ' to ' || CASE WHEN pi_is_active THEN 'TRUE' ELSE 'FALSE' END,
             p_scope => lc_scope
         );
         logger.log(p_text => 'END', p_scope => lc_scope);
     EXCEPTION
         WHEN OTHERS THEN
-            IF pi_commit THEN
-                ROLLBACK;
-            END IF;
+            ROLLBACK TO sp_set_user_active;
             logger.log_error(p_text => 'Failed to update user active flag', p_scope => lc_scope, p_params => l_params);
             RAISE;
     END p_set_user_active;

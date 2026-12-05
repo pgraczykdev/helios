@@ -29,7 +29,7 @@ CREATE OR REPLACE PACKAGE helios_service.pkg_role AS
      *
      * @param  pi_role_name Role name to look up (normalized to uppercase).
      * @return Matching ROLE_ID from ROLE_TBL.
-     * @throws -20121 If no role with the given name exists.
+     * @throws -20185 If no role with the given name exists (pkg_tapi_role_err.e_role_not_found).
      */
     FUNCTION f_get_role_id(
         pi_role_name IN t_role_name
@@ -39,12 +39,10 @@ CREATE OR REPLACE PACKAGE helios_service.pkg_role AS
      * Idempotently creates an RBAC role in ROLE_TBL if it does not already exist.
      *
      * @param  pi_role_name Role name (normalized to uppercase, e.g. ADMIN, VIEWER).
-     * @param  pi_commit    Controls transaction autonomy: TRUE issues COMMIT on success.
      * @throws -20120 If pi_role_name is NULL or blank.
      */
     PROCEDURE p_ensure_role(
-        pi_role_name IN t_role_name,
-        pi_commit    IN BOOLEAN DEFAULT TRUE
+        pi_role_name IN t_role_name
     );
 
     /**
@@ -52,14 +50,12 @@ CREATE OR REPLACE PACKAGE helios_service.pkg_role AS
      *
      * @param  pi_username  Username of the target account.
      * @param  pi_role_name Role name to assign (matched case-insensitively).
-     * @param  pi_commit    Controls transaction autonomy: TRUE issues COMMIT on success.
-     * @throws -20121 If role does not exist.
-     * @throws -20122 If user does not exist.
+     * @throws -20185 If role does not exist (pkg_tapi_role_err.e_role_not_found).
+     * @throws -20180 If user does not exist (pkg_tapi_user_err.e_user_not_found).
      */
     PROCEDURE p_assign_role(
         pi_username  IN t_username,
-        pi_role_name IN t_role_name,
-        pi_commit    IN BOOLEAN DEFAULT TRUE
+        pi_role_name IN t_role_name
     );
 
     /**
@@ -67,14 +63,12 @@ CREATE OR REPLACE PACKAGE helios_service.pkg_role AS
      *
      * @param  pi_username  Username of the target account.
      * @param  pi_role_name Role name to revoke (matched case-insensitively).
-     * @param  pi_commit    Controls transaction autonomy: TRUE issues COMMIT on success.
-     * @throws -20121 If role does not exist.
-     * @throws -20122 If user does not exist.
+     * @throws -20185 If role does not exist (pkg_tapi_role_err.e_role_not_found).
+     * @throws -20180 If user does not exist (pkg_tapi_user_err.e_user_not_found).
      */
     PROCEDURE p_revoke_role(
         pi_username  IN t_username,
-        pi_role_name IN t_role_name,
-        pi_commit    IN BOOLEAN DEFAULT TRUE
+        pi_role_name IN t_role_name
     );
 
     /**

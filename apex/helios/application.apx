@@ -37,7 +37,7 @@ app HELIOS (
         timestampTimeZone: DS
     }
     authentication {
-        scheme: @oracle-apex-accounts
+        scheme: @custom-auth
     }
     sessionStateProtection {
         checksumSalt: 42F1D508296B6C084E337E5A189BB4A8D93B1900F03C7BB454902153641FB0FF

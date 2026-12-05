@@ -2,8 +2,10 @@ CREATE OR REPLACE PACKAGE helios_service.pkg_user_activity AS
     -- ========================================================================
     -- HELIOS DATA PLATFORM - SERVICE LAYER
     -- Package: helios_service.pkg_user_activity (Specification)
-    -- Description: Dedicated TAPI and audit service package for recording user
-    --              lifecycle, authentication, and RBAC events in USER_ACTIVITY_TBL.
+    -- Description: Audit service package for recording user lifecycle,
+    --              authentication, and RBAC events. Owns validation,
+    --              normalization and audit autonomy; persistence is
+    --              delegated to pkg_tapi_user_activity.
     -- Documentation: PLDoc / Javadoc standard with @param, @return, @throws.
     -- ========================================================================
 
@@ -19,13 +21,11 @@ CREATE OR REPLACE PACKAGE helios_service.pkg_user_activity AS
      *
      * @param  pi_user_id       Target user surrogate ID.
      * @param  pi_activity_type Activity event type constant from pkg_user_activity_const.
-     * @param  pi_commit        Controls transaction autonomy: TRUE issues COMMIT on success.
      * @throws -20140 If pi_user_id is NULL or pi_activity_type is blank.
      */
     PROCEDURE p_log_activity(
         pi_user_id       IN t_user_id,
-        pi_activity_type IN t_activity_type,
-        pi_commit        IN BOOLEAN DEFAULT FALSE
+        pi_activity_type IN t_activity_type
     );
 
     /**
@@ -48,16 +48,14 @@ CREATE OR REPLACE PACKAGE helios_service.pkg_user_activity AS
      *
      * @param  pi_username      Username (matched case-insensitively).
      * @param  pi_activity_type Activity event type constant from pkg_user_activity_const.
-     * @param  pi_autonomous    If TRUE, persists in an autonomous transaction (ignores pi_commit).
-     * @param  pi_commit        Controls transaction autonomy when pi_autonomous is FALSE.
+     * @param  pi_autonomous    If TRUE, persists in an autonomous transaction.
      * @throws -20140 If pi_username or pi_activity_type is blank.
-     * @throws -20141 If no matching user exists in USER_TBL.
+     * @throws -20180 If no matching user exists (pkg_tapi_user_err.e_user_not_found).
      */
     PROCEDURE p_log_activity_by_username(
         pi_username      IN t_username,
         pi_activity_type IN t_activity_type,
-        pi_autonomous    IN BOOLEAN DEFAULT FALSE,
-        pi_commit        IN BOOLEAN DEFAULT FALSE
+        pi_autonomous    IN BOOLEAN DEFAULT FALSE
     );
 
 END pkg_user_activity;

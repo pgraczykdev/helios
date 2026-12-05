@@ -4,39 +4,14 @@ CREATE OR REPLACE PACKAGE BODY helios_service.pkg_role AS
     -- Package Body: helios_service.pkg_role
     -- Description: Implementation of RBAC role management, role assignment,
     --              revocation, and active user authorization checks.
+    --              Contains no SQL: all data access is delegated to
+    --              pkg_tapi_role, pkg_tapi_user_role and pkg_tapi_user.
+    --              Owns input normalization (role names UPPER, usernames LOWER).
+    -- Transactions: No COMMIT/ROLLBACK. The caller owns the transaction.
+    --              Multi-DML subprograms are all-or-nothing via SAVEPOINT.
     -- ========================================================================
 
     gc_scope_prefix CONSTANT VARCHAR2(31 CHAR) := LOWER($$PLSQL_UNIT) || '.';
-
-    -- ------------------------------------------------------------------------
-    -- PRIVATE HELPER: Lookup user_id by username
-    -- ------------------------------------------------------------------------
-    /**
-     * Resolves USER_ID for a normalized username or raises e_user_not_found.
-     *
-     * @param  pi_username Username (normalized case-insensitively).
-     * @return Matching USER_ID from USER_TBL.
-     * @throws -20122 If no matching user exists.
-     */
-    FUNCTION f_get_user_id(
-        pi_username IN t_username
-    ) RETURN t_user_id IS
-        l_user_id  t_user_id;
-        l_username t_username := LOWER(TRIM(pi_username));
-    BEGIN
-        SELECT user_id
-          INTO l_user_id
-          FROM helios_service.user_tbl
-         WHERE username = l_username;
-
-        RETURN l_user_id;
-    EXCEPTION
-        WHEN NO_DATA_FOUND THEN
-            RAISE_APPLICATION_ERROR(
-                pkg_role_err.gc_err_code_user_not_found,
-                pkg_role_err.gc_err_msg_user_not_found || l_username
-            );
-    END f_get_user_id;
 
     -- ------------------------------------------------------------------------
     -- 1. FUNCTION f_role_exists
@@ -51,21 +26,12 @@ CREATE OR REPLACE PACKAGE BODY helios_service.pkg_role AS
         pi_role_name IN t_role_name
     ) RETURN BOOLEAN IS
         l_role_name t_role_name := UPPER(TRIM(pi_role_name));
-        l_exists    BOOLEAN     := FALSE;
     BEGIN
         IF l_role_name IS NULL THEN
             RETURN FALSE;
         END IF;
 
-        SELECT CASE WHEN EXISTS (
-            SELECT 1
-              FROM helios_service.role_tbl
-             WHERE role_name = l_role_name
-        ) THEN TRUE ELSE FALSE END
-          INTO l_exists
-          FROM dual;
-
-        RETURN l_exists;
+        RETURN pkg_tapi_role.f_exists_name(pi_role_name => l_role_name);
     END f_role_exists;
 
     -- ------------------------------------------------------------------------
@@ -76,26 +42,13 @@ CREATE OR REPLACE PACKAGE BODY helios_service.pkg_role AS
      *
      * @param  pi_role_name Role name to look up (normalized to uppercase).
      * @return Matching ROLE_ID from ROLE_TBL.
-     * @throws -20121 If no role with the given name exists.
+     * @throws -20185 If no role with the given name exists (pkg_tapi_role_err.e_role_not_found).
      */
     FUNCTION f_get_role_id(
         pi_role_name IN t_role_name
     ) RETURN t_role_id IS
-        l_role_id   t_role_id;
-        l_role_name t_role_name := UPPER(TRIM(pi_role_name));
     BEGIN
-        SELECT role_id
-          INTO l_role_id
-          FROM helios_service.role_tbl
-         WHERE role_name = l_role_name;
-
-        RETURN l_role_id;
-    EXCEPTION
-        WHEN NO_DATA_FOUND THEN
-            RAISE_APPLICATION_ERROR(
-                pkg_role_err.gc_err_code_role_not_found,
-                pkg_role_err.gc_err_msg_role_not_found || l_role_name
-            );
+        RETURN pkg_tapi_role.f_get_id_by_name(pi_role_name => UPPER(TRIM(pi_role_name)));
     END f_get_role_id;
 
     -- ------------------------------------------------------------------------
@@ -105,19 +58,16 @@ CREATE OR REPLACE PACKAGE BODY helios_service.pkg_role AS
      * Idempotently creates an RBAC role in ROLE_TBL if it does not already exist.
      *
      * @param  pi_role_name Role name (normalized to uppercase, e.g. ADMIN, VIEWER).
-     * @param  pi_commit    Controls transaction autonomy: TRUE issues COMMIT on success.
      * @throws -20120 If pi_role_name is NULL or blank.
      */
     PROCEDURE p_ensure_role(
-        pi_role_name IN t_role_name,
-        pi_commit    IN BOOLEAN DEFAULT TRUE
+        pi_role_name IN t_role_name
     ) IS
         lc_scope    CONSTANT VARCHAR2(100 CHAR) := gc_scope_prefix || 'p_ensure_role';
         l_params    logger.tab_param;
         l_role_name t_role_name := UPPER(TRIM(pi_role_name));
     BEGIN
         logger.append_param(p_params => l_params, p_name => 'pi_role_name', p_val => l_role_name);
-        logger.append_param(p_params => l_params, p_name => 'pi_commit', p_val => pi_commit);
         logger.log(p_text => 'START', p_scope => lc_scope, p_params => l_params);
 
         IF l_role_name IS NULL THEN
@@ -127,23 +77,14 @@ CREATE OR REPLACE PACKAGE BODY helios_service.pkg_role AS
             );
         END IF;
 
-        MERGE INTO helios_service.role_tbl tgt
-        USING (SELECT l_role_name AS role_name FROM dual) src
-           ON (tgt.role_name = src.role_name)
-         WHEN NOT MATCHED THEN
-            INSERT (role_name, created_at, updated_at)
-            VALUES (src.role_name, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP);
-
-        IF pi_commit THEN
-            COMMIT;
+        IF NOT pkg_tapi_role.f_exists_name(pi_role_name => l_role_name) THEN
+            pkg_tapi_role.p_ins(pi_role_name => l_role_name);
+            logger.log_info(p_text => 'Created role ' || l_role_name, p_scope => lc_scope);
         END IF;
 
         logger.log(p_text => 'END', p_scope => lc_scope);
     EXCEPTION
         WHEN OTHERS THEN
-            IF pi_commit THEN
-                ROLLBACK;
-            END IF;
             logger.log_error(p_text => 'Failed to ensure role', p_scope => lc_scope, p_params => l_params);
             RAISE;
     END p_ensure_role;
@@ -156,56 +97,45 @@ CREATE OR REPLACE PACKAGE BODY helios_service.pkg_role AS
      *
      * @param  pi_username  Username of the target account.
      * @param  pi_role_name Role name to assign (matched case-insensitively).
-     * @param  pi_commit    Controls transaction autonomy: TRUE issues COMMIT on success.
-     * @throws -20121 If role does not exist.
-     * @throws -20122 If user does not exist.
+     * @throws -20185 If role does not exist (pkg_tapi_role_err.e_role_not_found).
+     * @throws -20180 If user does not exist (pkg_tapi_user_err.e_user_not_found).
      */
     PROCEDURE p_assign_role(
         pi_username  IN t_username,
-        pi_role_name IN t_role_name,
-        pi_commit    IN BOOLEAN DEFAULT TRUE
+        pi_role_name IN t_role_name
     ) IS
-        lc_scope  CONSTANT VARCHAR2(100 CHAR) := gc_scope_prefix || 'p_assign_role';
-        l_params  logger.tab_param;
-        l_user_id t_user_id;
-        l_role_id t_role_id;
+        lc_scope    CONSTANT VARCHAR2(100 CHAR) := gc_scope_prefix || 'p_assign_role';
+        l_params    logger.tab_param;
+        l_username  t_username  := LOWER(TRIM(pi_username));
+        l_role_name t_role_name := UPPER(TRIM(pi_role_name));
+        l_user_id   t_user_id;
+        l_role_id   t_role_id;
     BEGIN
-        logger.append_param(p_params => l_params, p_name => 'pi_username', p_val => pi_username);
-        logger.append_param(p_params => l_params, p_name => 'pi_role_name', p_val => pi_role_name);
-        logger.append_param(p_params => l_params, p_name => 'pi_commit', p_val => pi_commit);
+        SAVEPOINT sp_assign_role;
+
+        logger.append_param(p_params => l_params, p_name => 'pi_username', p_val => l_username);
+        logger.append_param(p_params => l_params, p_name => 'pi_role_name', p_val => l_role_name);
         logger.log(p_text => 'START', p_scope => lc_scope, p_params => l_params);
 
-        l_user_id := f_get_user_id(pi_username => pi_username);
-        l_role_id := f_get_role_id(pi_role_name => pi_role_name);
+        l_user_id := pkg_tapi_user.f_get_id_by_username(pi_username => l_username);
+        l_role_id := pkg_tapi_role.f_get_id_by_name(pi_role_name => l_role_name);
 
-        MERGE INTO helios_service.user_role_tbl tgt
-        USING (SELECT l_user_id AS user_id, l_role_id AS role_id FROM dual) src
-           ON (tgt.user_id = src.user_id AND tgt.role_id = src.role_id)
-         WHEN NOT MATCHED THEN
-            INSERT (user_id, role_id, created_at, updated_at)
-            VALUES (src.user_id, src.role_id, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP);
-
-        IF SQL%ROWCOUNT > 0 THEN
+        IF NOT pkg_tapi_user_role.f_exists(pi_user_id => l_user_id, pi_role_id => l_role_id) THEN
+            pkg_tapi_user_role.p_ins(pi_user_id => l_user_id, pi_role_id => l_role_id);
             pkg_user_activity.p_log_activity(
                 pi_user_id       => l_user_id,
                 pi_activity_type => pkg_user_activity_const.gc_act_role_granted
             );
             logger.log_info(
-                p_text  => 'Assigned role ' || UPPER(TRIM(pi_role_name)) || ' to user ' || LOWER(TRIM(pi_username)),
+                p_text  => 'Assigned role ' || l_role_name || ' to user ' || l_username,
                 p_scope => lc_scope
             );
-        END IF;
-
-        IF pi_commit THEN
-            COMMIT;
         END IF;
 
         logger.log(p_text => 'END', p_scope => lc_scope);
     EXCEPTION
         WHEN OTHERS THEN
-            IF pi_commit THEN
-                ROLLBACK;
-            END IF;
+            ROLLBACK TO sp_assign_role;
             logger.log_error(p_text => 'Failed to assign role', p_scope => lc_scope, p_params => l_params);
             RAISE;
     END p_assign_role;
@@ -218,53 +148,45 @@ CREATE OR REPLACE PACKAGE BODY helios_service.pkg_role AS
      *
      * @param  pi_username  Username of the target account.
      * @param  pi_role_name Role name to revoke (matched case-insensitively).
-     * @param  pi_commit    Controls transaction autonomy: TRUE issues COMMIT on success.
-     * @throws -20121 If role does not exist.
-     * @throws -20122 If user does not exist.
+     * @throws -20185 If role does not exist (pkg_tapi_role_err.e_role_not_found).
+     * @throws -20180 If user does not exist (pkg_tapi_user_err.e_user_not_found).
      */
     PROCEDURE p_revoke_role(
         pi_username  IN t_username,
-        pi_role_name IN t_role_name,
-        pi_commit    IN BOOLEAN DEFAULT TRUE
+        pi_role_name IN t_role_name
     ) IS
-        lc_scope  CONSTANT VARCHAR2(100 CHAR) := gc_scope_prefix || 'p_revoke_role';
-        l_params  logger.tab_param;
-        l_user_id t_user_id;
-        l_role_id t_role_id;
+        lc_scope    CONSTANT VARCHAR2(100 CHAR) := gc_scope_prefix || 'p_revoke_role';
+        l_params    logger.tab_param;
+        l_username  t_username  := LOWER(TRIM(pi_username));
+        l_role_name t_role_name := UPPER(TRIM(pi_role_name));
+        l_user_id   t_user_id;
+        l_role_id   t_role_id;
     BEGIN
-        logger.append_param(p_params => l_params, p_name => 'pi_username', p_val => pi_username);
-        logger.append_param(p_params => l_params, p_name => 'pi_role_name', p_val => pi_role_name);
-        logger.append_param(p_params => l_params, p_name => 'pi_commit', p_val => pi_commit);
+        SAVEPOINT sp_revoke_role;
+
+        logger.append_param(p_params => l_params, p_name => 'pi_username', p_val => l_username);
+        logger.append_param(p_params => l_params, p_name => 'pi_role_name', p_val => l_role_name);
         logger.log(p_text => 'START', p_scope => lc_scope, p_params => l_params);
 
-        l_user_id := f_get_user_id(pi_username => pi_username);
-        l_role_id := f_get_role_id(pi_role_name => pi_role_name);
+        l_user_id := pkg_tapi_user.f_get_id_by_username(pi_username => l_username);
+        l_role_id := pkg_tapi_role.f_get_id_by_name(pi_role_name => l_role_name);
 
-        DELETE FROM helios_service.user_role_tbl
-         WHERE user_id = l_user_id
-           AND role_id = l_role_id;
-
-        IF SQL%ROWCOUNT > 0 THEN
+        IF pkg_tapi_user_role.f_exists(pi_user_id => l_user_id, pi_role_id => l_role_id) THEN
+            pkg_tapi_user_role.p_del(pi_user_id => l_user_id, pi_role_id => l_role_id);
             pkg_user_activity.p_log_activity(
                 pi_user_id       => l_user_id,
                 pi_activity_type => pkg_user_activity_const.gc_act_role_revoked
             );
             logger.log_info(
-                p_text  => 'Revoked role ' || UPPER(TRIM(pi_role_name)) || ' from user ' || LOWER(TRIM(pi_username)),
+                p_text  => 'Revoked role ' || l_role_name || ' from user ' || l_username,
                 p_scope => lc_scope
             );
-        END IF;
-
-        IF pi_commit THEN
-            COMMIT;
         END IF;
 
         logger.log(p_text => 'END', p_scope => lc_scope);
     EXCEPTION
         WHEN OTHERS THEN
-            IF pi_commit THEN
-                ROLLBACK;
-            END IF;
+            ROLLBACK TO sp_revoke_role;
             logger.log_error(p_text => 'Failed to revoke role', p_scope => lc_scope, p_params => l_params);
             RAISE;
     END p_revoke_role;
@@ -298,19 +220,10 @@ CREATE OR REPLACE PACKAGE BODY helios_service.pkg_role AS
             RETURN FALSE;
         END IF;
 
-        SELECT CASE WHEN EXISTS (
-            SELECT 1
-              FROM helios_service.user_tbl u
-              JOIN helios_service.user_role_tbl ur
-                ON ur.user_id = u.user_id
-              JOIN helios_service.role_tbl r
-                ON r.role_id = ur.role_id
-             WHERE u.username  = l_username
-               AND u.is_active = TRUE
-               AND r.role_name = l_role_name
-        ) THEN TRUE ELSE FALSE END
-          INTO l_has_role
-          FROM dual;
+        l_has_role := pkg_tapi_user_role.f_active_user_has_role(
+            pi_username  => l_username,
+            pi_role_name => l_role_name
+        );
 
         logger.log(p_text => 'END', p_scope => lc_scope);
         RETURN l_has_role;

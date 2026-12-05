@@ -79,21 +79,19 @@ CREATE OR REPLACE PACKAGE helios_service.pkg_user AS
      * @param  pi_password  Plain-text password (validated and hashed via pkg_helios_crypto).
      * @param  pi_role_name Optional initial role name (defaults to pkg_role_const.gc_role_viewer).
      * @param  pi_is_active Initial account active status (defaults to FALSE, matching table default).
-     * @param  pi_commit    Controls transaction autonomy: TRUE issues COMMIT on success.
      * @return Surrogate primary key (USER_ID) of the newly created user.
      * @throws -20100 If username or email is missing or malformed.
      * @throws -20101 If password does not meet the minimum length policy.
      * @throws -20102 If username already exists.
      * @throws -20103 If email already exists.
-     * @throws -20121 If pi_role_name is specified and does not exist in ROLE_TBL.
+     * @throws -20185 If pi_role_name is specified and does not exist (pkg_tapi_role_err.e_role_not_found).
      */
     FUNCTION f_register_user(
         pi_username  IN t_username,
         pi_email     IN t_email,
         pi_password  IN VARCHAR2,
         pi_role_name IN pkg_role.t_role_name DEFAULT pkg_role_const.gc_role_viewer,
-        pi_is_active IN t_is_active DEFAULT FALSE,
-        pi_commit    IN BOOLEAN DEFAULT TRUE
+        pi_is_active IN t_is_active DEFAULT FALSE
     ) RETURN t_user_id;
 
     /**
@@ -117,15 +115,13 @@ CREATE OR REPLACE PACKAGE helios_service.pkg_user AS
      * @param  pi_username     Username of the target account.
      * @param  pi_old_password Current plain-text password for verification.
      * @param  pi_new_password New plain-text password to hash and store.
-     * @param  pi_commit       Controls transaction autonomy: TRUE issues COMMIT on success.
      * @throws -20101 If new password does not meet the minimum length policy.
      * @throws -20105 If user does not exist, is inactive, or current password is invalid.
      */
     PROCEDURE p_change_password(
         pi_username     IN t_username,
         pi_old_password IN VARCHAR2,
-        pi_new_password IN VARCHAR2,
-        pi_commit       IN BOOLEAN DEFAULT TRUE
+        pi_new_password IN VARCHAR2
     );
 
     /**
@@ -133,14 +129,12 @@ CREATE OR REPLACE PACKAGE helios_service.pkg_user AS
      *
      * @param  pi_username  Username of the target account.
      * @param  pi_is_active Target active status (TRUE or FALSE).
-     * @param  pi_commit    Controls transaction autonomy: TRUE issues COMMIT on success.
      * @throws -20100 If pi_is_active is NULL.
-     * @throws -20104 If user does not exist.
+     * @throws -20180 If user does not exist (pkg_tapi_user_err.e_user_not_found).
      */
     PROCEDURE p_set_user_active(
         pi_username  IN t_username,
-        pi_is_active IN t_is_active,
-        pi_commit    IN BOOLEAN DEFAULT TRUE
+        pi_is_active IN t_is_active
     );
 
 END pkg_user;

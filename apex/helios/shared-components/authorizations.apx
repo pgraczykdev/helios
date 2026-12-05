@@ -3,8 +3,11 @@ authorization administration-rights (
     type: plSqlFunctionBody
     settings {
         plsqlFunctionBody:
-            ```plsql
-            return apex_util.current_user_in_group(p_group_name => 'Administrator');
+             ```plsql
+            return helios_service.pkg_role.f_has_role(
+                pi_username  => apex_application.g_user,
+                pi_role_name => helios_service.pkg_role_const.gc_role_admin
+            );
             ```
     }
     error {

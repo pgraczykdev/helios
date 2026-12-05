@@ -131,6 +131,31 @@ page 9999 (
         }
     )
 
+    button register (
+        buttonName: REGISTER
+        label: Don't have an account? Register here
+        layout {
+            sequence: 50
+            region: @helios
+            slot: next
+        }
+        appearance {
+            buttonTemplate: @/text
+            templateOptions: [
+                #DEFAULT#
+                t-Button--link
+            ]
+        }
+        behavior {
+            action: redirectThisApp
+            target: {
+                page: 9998
+                clearCache: 9998
+            }
+            warnOnUnsavedChanges: doNotCheck
+        }
+    )
+
     process clear-page-s-cache (
         name: Clear Page(s) Cache
         type: clearSessionState
