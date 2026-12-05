@@ -3,7 +3,11 @@ CREATE OR REPLACE PACKAGE BODY helios_service.pkg_user_activity AS
     -- HELIOS DATA PLATFORM - SERVICE LAYER
     -- Package Body: helios_service.pkg_user_activity
     -- Description: Implementation of transactional and autonomous user activity
-    --              auditing for USER_ACTIVITY_TBL.
+    --              auditing. Contains no SQL: all data access is delegated to
+    --              pkg_tapi_user_activity and pkg_tapi_user.
+    -- Transactions: No COMMIT/ROLLBACK except in p_log_activity_autonomous,
+    --              where PRAGMA AUTONOMOUS_TRANSACTION requires ending its own
+    --              independent transaction (does not affect the caller's).
     -- ========================================================================
 
     gc_scope_prefix CONSTANT VARCHAR2(31 CHAR) := LOWER($$PLSQL_UNIT) || '.';
@@ -46,13 +50,11 @@ CREATE OR REPLACE PACKAGE BODY helios_service.pkg_user_activity AS
      *
      * @param  pi_user_id       Target user surrogate ID.
      * @param  pi_activity_type Activity event type constant from pkg_user_activity_const.
-     * @param  pi_commit        Controls transaction autonomy: TRUE issues COMMIT on success.
      * @throws -20140 If pi_user_id is NULL or pi_activity_type is blank.
      */
     PROCEDURE p_log_activity(
         pi_user_id       IN t_user_id,
-        pi_activity_type IN t_activity_type,
-        pi_commit        IN BOOLEAN DEFAULT FALSE
+        pi_activity_type IN t_activity_type
     ) IS
         lc_scope        CONSTANT VARCHAR2(100 CHAR) := gc_scope_prefix || 'p_log_activity';
         l_params        logger.tab_param;
@@ -60,7 +62,6 @@ CREATE OR REPLACE PACKAGE BODY helios_service.pkg_user_activity AS
     BEGIN
         logger.append_param(p_params => l_params, p_name => 'pi_user_id', p_val => pi_user_id);
         logger.append_param(p_params => l_params, p_name => 'pi_activity_type', p_val => l_activity_type);
-        logger.append_param(p_params => l_params, p_name => 'pi_commit', p_val => pi_commit);
         logger.log(p_text => 'START', p_scope => lc_scope, p_params => l_params);
 
         p_validate_inputs(
@@ -68,26 +69,14 @@ CREATE OR REPLACE PACKAGE BODY helios_service.pkg_user_activity AS
             pi_activity_type => l_activity_type
         );
 
-        INSERT INTO helios_service.user_activity_tbl (
-            user_id,
-            activity_type,
-            activity_timestamp
-        ) VALUES (
-            pi_user_id,
-            l_activity_type,
-            CURRENT_TIMESTAMP
+        pkg_tapi_user_activity.p_ins(
+            pi_user_id       => pi_user_id,
+            pi_activity_type => l_activity_type
         );
-
-        IF pi_commit THEN
-            COMMIT;
-        END IF;
 
         logger.log(p_text => 'END', p_scope => lc_scope);
     EXCEPTION
         WHEN OTHERS THEN
-            IF pi_commit THEN
-                ROLLBACK;
-            END IF;
             logger.log_error(p_text => 'Failed to log user activity', p_scope => lc_scope, p_params => l_params);
             RAISE;
     END p_log_activity;
@@ -121,14 +110,9 @@ CREATE OR REPLACE PACKAGE BODY helios_service.pkg_user_activity AS
             pi_activity_type => l_activity_type
         );
 
-        INSERT INTO helios_service.user_activity_tbl (
-            user_id,
-            activity_type,
-            activity_timestamp
-        ) VALUES (
-            pi_user_id,
-            l_activity_type,
-            CURRENT_TIMESTAMP
+        pkg_tapi_user_activity.p_ins(
+            pi_user_id       => pi_user_id,
+            pi_activity_type => l_activity_type
         );
 
         COMMIT;
@@ -149,16 +133,14 @@ CREATE OR REPLACE PACKAGE BODY helios_service.pkg_user_activity AS
      *
      * @param  pi_username      Username (matched case-insensitively).
      * @param  pi_activity_type Activity event type constant from pkg_user_activity_const.
-     * @param  pi_autonomous    If TRUE, persists in an autonomous transaction (ignores pi_commit).
-     * @param  pi_commit        Controls transaction autonomy when pi_autonomous is FALSE.
+     * @param  pi_autonomous    If TRUE, persists in an autonomous transaction.
      * @throws -20140 If pi_username or pi_activity_type is blank.
-     * @throws -20141 If no matching user exists in USER_TBL.
+     * @throws -20180 If no matching user exists (pkg_tapi_user_err.e_user_not_found).
      */
     PROCEDURE p_log_activity_by_username(
         pi_username      IN t_username,
         pi_activity_type IN t_activity_type,
-        pi_autonomous    IN BOOLEAN DEFAULT FALSE,
-        pi_commit        IN BOOLEAN DEFAULT FALSE
+        pi_autonomous    IN BOOLEAN DEFAULT FALSE
     ) IS
         lc_scope   CONSTANT VARCHAR2(100 CHAR) := gc_scope_prefix || 'p_log_activity_by_username';
         l_params   logger.tab_param;
@@ -168,7 +150,6 @@ CREATE OR REPLACE PACKAGE BODY helios_service.pkg_user_activity AS
         logger.append_param(p_params => l_params, p_name => 'pi_username', p_val => l_username);
         logger.append_param(p_params => l_params, p_name => 'pi_activity_type', p_val => pi_activity_type);
         logger.append_param(p_params => l_params, p_name => 'pi_autonomous', p_val => pi_autonomous);
-        logger.append_param(p_params => l_params, p_name => 'pi_commit', p_val => pi_commit);
         logger.log(p_text => 'START', p_scope => lc_scope, p_params => l_params);
 
         IF l_username IS NULL THEN
@@ -178,18 +159,7 @@ CREATE OR REPLACE PACKAGE BODY helios_service.pkg_user_activity AS
             );
         END IF;
 
-        BEGIN
-            SELECT user_id
-              INTO l_user_id
-              FROM helios_service.user_tbl
-             WHERE username = l_username;
-        EXCEPTION
-            WHEN NO_DATA_FOUND THEN
-                RAISE_APPLICATION_ERROR(
-                    pkg_user_activity_err.gc_err_code_user_not_found,
-                    pkg_user_activity_err.gc_err_msg_user_not_found || l_username
-                );
-        END;
+        l_user_id := pkg_tapi_user.f_get_id_by_username(pi_username => l_username);
 
         IF pi_autonomous THEN
             p_log_activity_autonomous(
@@ -199,8 +169,7 @@ CREATE OR REPLACE PACKAGE BODY helios_service.pkg_user_activity AS
         ELSE
             p_log_activity(
                 pi_user_id       => l_user_id,
-                pi_activity_type => pi_activity_type,
-                pi_commit        => pi_commit
+                pi_activity_type => pi_activity_type
             );
         END IF;
 

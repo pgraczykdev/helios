@@ -18,14 +18,12 @@ BEGIN
             pi_email     => lc_admin_email,
             pi_password  => lc_admin_password,
             pi_role_name => helios_service.pkg_role_const.gc_role_admin,
-            pi_is_active => TRUE,
-            pi_commit    => FALSE
+            pi_is_active => TRUE
         );
     ELSE
         helios_service.pkg_role.p_assign_role(
             pi_username  => lc_admin_username,
-            pi_role_name => helios_service.pkg_role_const.gc_role_admin,
-            pi_commit    => FALSE
+            pi_role_name => helios_service.pkg_role_const.gc_role_admin
         );
     END IF;
 

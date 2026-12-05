@@ -92,37 +92,60 @@
     @@04_service/02_tables/user_role_tbl.sql
     @@04_service/02_tables/user_activity_tbl.sql
 
-    PROMPT [04_SERVICE] Compiling pkg_user_activity constants, error & package specifications...
-    @@04_service/03_packages/pkg_user_activity/pkg_user_activity_const.pks
-    @@04_service/03_packages/pkg_user_activity/pkg_user_activity_err.pks
-    @@04_service/03_packages/pkg_user_activity/pkg_user_activity.pks
+    PROMPT [04_SERVICE] Creating service read-model views (V_USER_ROLE)...
+    @@04_service/04_views/01_v_user_role.sql
 
-    PROMPT [04_SERVICE] Compiling pkg_user_activity package body...
-    @@04_service/03_packages/pkg_user_activity/pkg_user_activity.pkb
+    PROMPT [04_SERVICE] Compiling Table API (TAPI) constants, error & package specifications...
+    @@04_service/03_packages/01_tapi/pkg_tapi_user/pkg_tapi_user_const.pks
+    @@04_service/03_packages/01_tapi/pkg_tapi_user/pkg_tapi_user_err.pks
+    @@04_service/03_packages/01_tapi/pkg_tapi_user/pkg_tapi_user.pks
+    @@04_service/03_packages/01_tapi/pkg_tapi_role/pkg_tapi_role_const.pks
+    @@04_service/03_packages/01_tapi/pkg_tapi_role/pkg_tapi_role_err.pks
+    @@04_service/03_packages/01_tapi/pkg_tapi_role/pkg_tapi_role.pks
+    @@04_service/03_packages/01_tapi/pkg_tapi_user_role/pkg_tapi_user_role_const.pks
+    @@04_service/03_packages/01_tapi/pkg_tapi_user_role/pkg_tapi_user_role_err.pks
+    @@04_service/03_packages/01_tapi/pkg_tapi_user_role/pkg_tapi_user_role.pks
+    @@04_service/03_packages/01_tapi/pkg_tapi_user_activity/pkg_tapi_user_activity_const.pks
+    @@04_service/03_packages/01_tapi/pkg_tapi_user_activity/pkg_tapi_user_activity_err.pks
+    @@04_service/03_packages/01_tapi/pkg_tapi_user_activity/pkg_tapi_user_activity.pks
 
-    PROMPT [04_SERVICE] Compiling pkg_role constants, error & package specifications...
-    @@04_service/03_packages/pkg_role/pkg_role_const.pks
-    @@04_service/03_packages/pkg_role/pkg_role_err.pks
-    @@04_service/03_packages/pkg_role/pkg_role.pks
-
-    PROMPT [04_SERVICE] Compiling pkg_role package body...
-    @@04_service/03_packages/pkg_role/pkg_role.pkb
+    PROMPT [04_SERVICE] Compiling Table API (TAPI) package bodies...
+    @@04_service/03_packages/01_tapi/pkg_tapi_user/pkg_tapi_user.pkb
+    @@04_service/03_packages/01_tapi/pkg_tapi_role/pkg_tapi_role.pkb
+    @@04_service/03_packages/01_tapi/pkg_tapi_user_role/pkg_tapi_user_role.pkb
+    @@04_service/03_packages/01_tapi/pkg_tapi_user_activity/pkg_tapi_user_activity.pkb
 
     PROMPT [04_SERVICE] Compiling pkg_helios_crypto constants, error & package specifications...
-    @@04_service/03_packages/pkg_helios_crypto/pkg_helios_crypto_const.pks
-    @@04_service/03_packages/pkg_helios_crypto/pkg_helios_crypto_err.pks
-    @@04_service/03_packages/pkg_helios_crypto/pkg_helios_crypto.pks
+    @@04_service/03_packages/02_util/pkg_helios_crypto/pkg_helios_crypto_const.pks
+    @@04_service/03_packages/02_util/pkg_helios_crypto/pkg_helios_crypto_err.pks
+    @@04_service/03_packages/02_util/pkg_helios_crypto/pkg_helios_crypto.pks
 
     PROMPT [04_SERVICE] Compiling pkg_helios_crypto package body...
-    @@04_service/03_packages/pkg_helios_crypto/pkg_helios_crypto.pkb
+    @@04_service/03_packages/02_util/pkg_helios_crypto/pkg_helios_crypto.pkb
+
+    PROMPT [04_SERVICE] Compiling pkg_user_activity constants, error & package specifications...
+    @@04_service/03_packages/03_logic/pkg_user_activity/pkg_user_activity_const.pks
+    @@04_service/03_packages/03_logic/pkg_user_activity/pkg_user_activity_err.pks
+    @@04_service/03_packages/03_logic/pkg_user_activity/pkg_user_activity.pks
+
+    PROMPT [04_SERVICE] Compiling pkg_user_activity package body...
+    @@04_service/03_packages/03_logic/pkg_user_activity/pkg_user_activity.pkb
+
+    PROMPT [04_SERVICE] Compiling pkg_role constants, error & package specifications...
+    @@04_service/03_packages/03_logic/pkg_role/pkg_role_const.pks
+    @@04_service/03_packages/03_logic/pkg_role/pkg_role_err.pks
+    @@04_service/03_packages/03_logic/pkg_role/pkg_role.pks
+
+    PROMPT [04_SERVICE] Compiling pkg_role package body...
+    @@04_service/03_packages/03_logic/pkg_role/pkg_role.pkb
 
     PROMPT [04_SERVICE] Compiling pkg_user constants, error & package specifications...
-    @@04_service/03_packages/pkg_user/pkg_user_const.pks
-    @@04_service/03_packages/pkg_user/pkg_user_err.pks
-    @@04_service/03_packages/pkg_user/pkg_user.pks
+    @@04_service/03_packages/03_logic/pkg_user/pkg_user_const.pks
+    @@04_service/03_packages/03_logic/pkg_user/pkg_user_err.pks
+    @@04_service/03_packages/03_logic/pkg_user/pkg_user.pks
 
     PROMPT [04_SERVICE] Compiling pkg_user package body...
-    @@04_service/03_packages/pkg_user/pkg_user.pkb
+    @@04_service/03_packages/03_logic/pkg_user/pkg_user.pkb
 
     PROMPT [04_SERVICE] Seeding baseline RBAC roles (ADMIN, VIEWER) and admin user...
     @@04_service/05_seed/01_seed_roles.sql
