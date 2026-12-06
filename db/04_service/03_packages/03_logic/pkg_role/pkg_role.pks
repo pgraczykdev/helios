@@ -9,10 +9,11 @@ CREATE OR REPLACE PACKAGE helios_service.pkg_role AS
     -- ========================================================================
 
     -- Anchored Subtypes based on Physical Database Columns
-    SUBTYPE t_role_id   IS helios_service.role_tbl.role_id%TYPE;
-    SUBTYPE t_role_name IS helios_service.role_tbl.role_name%TYPE;
-    SUBTYPE t_user_id   IS helios_service.user_tbl.user_id%TYPE;
-    SUBTYPE t_username  IS helios_service.user_tbl.username%TYPE;
+    SUBTYPE t_role_id    IS helios_service.role_tbl.role_id%TYPE;
+    SUBTYPE t_role_name  IS helios_service.role_tbl.role_name%TYPE;
+    SUBTYPE t_user_id    IS helios_service.user_tbl.user_id%TYPE;
+    SUBTYPE t_username   IS helios_service.user_tbl.username%TYPE;
+    SUBTYPE t_role_level IS helios_service.role_tbl.role_level%TYPE;
 
     /**
      * Checks whether an RBAC role with the given name exists.
@@ -38,11 +39,14 @@ CREATE OR REPLACE PACKAGE helios_service.pkg_role AS
     /**
      * Idempotently creates an RBAC role in ROLE_TBL if it does not already exist.
      *
-     * @param  pi_role_name Role name (normalized to uppercase, e.g. ADMIN, VIEWER).
+     * @param  pi_role_name  Role name (normalized to uppercase, e.g. ADMIN, VIEWER).
+     * @param  pi_role_level Role level.
      * @throws -20120 If pi_role_name is NULL or blank.
+     * @throws -20120 If pi_role_level is NULL.
      */
     PROCEDURE p_ensure_role(
-        pi_role_name IN t_role_name
+        pi_role_name  IN t_role_name,
+        pi_role_level IN t_role_level
     );
 
     /**
@@ -80,6 +84,18 @@ CREATE OR REPLACE PACKAGE helios_service.pkg_role AS
      * @return TRUE if the user is active and holds the role, FALSE otherwise.
      */
     FUNCTION f_has_role(
+        pi_username  IN t_username,
+        pi_role_name IN t_role_name
+    ) RETURN BOOLEAN;
+
+    /**
+     * Checks whether an active user holds at least the specified role.
+     *
+     * @param  pi_username  Username (matched case-insensitively, e.g. :APP_USER).
+     * @param  pi_role_name Role name to check.
+     * @return TRUE if the user is active and holds at least the role, FALSE otherwise.
+     */
+    FUNCTION f_has_min_role(
         pi_username  IN t_username,
         pi_role_name IN t_role_name
     ) RETURN BOOLEAN;

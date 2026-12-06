@@ -15,6 +15,7 @@ CREATE OR REPLACE PACKAGE helios_service.pkg_tapi_user_role AS
     SUBTYPE t_role_id      IS helios_service.user_role_tbl.role_id%TYPE;
     SUBTYPE t_username     IS helios_service.v_user_role.username%TYPE;
     SUBTYPE t_role_name    IS helios_service.v_user_role.role_name%TYPE;
+    SUBTYPE t_role_level   IS helios_service.v_user_role.role_level%TYPE;
 
     /**
      * Checks whether the given user-to-role assignment exists.
@@ -63,6 +64,18 @@ CREATE OR REPLACE PACKAGE helios_service.pkg_tapi_user_role AS
     FUNCTION f_active_user_has_role(
         pi_username  IN t_username,
         pi_role_name IN t_role_name
+    ) RETURN BOOLEAN;
+
+    /**
+     * Checks via V_USER_ROLE whether an active user holds at least the given role level.
+     *
+     * @param  pi_username   Normalized username.
+     * @param  pi_role_level Role level to check.
+     * @return TRUE if the user is active and holds at least the role level, FALSE otherwise.
+     */
+    FUNCTION f_active_user_has_min_role_level(
+        pi_username   IN t_username,
+        pi_role_level IN t_role_level
     ) RETURN BOOLEAN;
 
 END pkg_tapi_user_role;

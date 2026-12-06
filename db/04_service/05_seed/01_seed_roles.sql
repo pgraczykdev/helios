@@ -6,10 +6,12 @@
 -- ============================================================================
 BEGIN
     helios_service.pkg_role.p_ensure_role(
-        pi_role_name => helios_service.pkg_role_const.gc_role_admin
+        pi_role_name  => helios_service.pkg_role_const.gc_role_admin,
+        pi_role_level => helios_service.pkg_role_const.gc_role_lvl_admin
     );
     helios_service.pkg_role.p_ensure_role(
-        pi_role_name => helios_service.pkg_role_const.gc_role_viewer
+        pi_role_name  => helios_service.pkg_role_const.gc_role_viewer,
+        pi_role_level => helios_service.pkg_role_const.gc_role_lvl_viewer
     );
     COMMIT;
 END;

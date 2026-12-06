@@ -13,6 +13,7 @@ SELECT ur.user_role_id,
        u.is_active,
        r.role_id,
        r.role_name,
+       r.role_level,
        ur.created_at AS granted_at
   FROM helios_service.user_role_tbl ur
   INNER JOIN helios_service.user_tbl u ON u.user_id = ur.user_id
@@ -25,4 +26,5 @@ COMMENT ON COLUMN helios_service.v_user_role.username     IS 'Normalized lowerca
 COMMENT ON COLUMN helios_service.v_user_role.is_active    IS 'Account active flag of the user';
 COMMENT ON COLUMN helios_service.v_user_role.role_id      IS 'Surrogate key of the role';
 COMMENT ON COLUMN helios_service.v_user_role.role_name    IS 'Normalized uppercase role name';
+COMMENT ON COLUMN helios_service.v_user_role.role_level   IS 'Level of the role';
 COMMENT ON COLUMN helios_service.v_user_role.granted_at   IS 'Timestamp when the role was granted to the user';
