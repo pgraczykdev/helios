@@ -3,8 +3,8 @@ authorization administration-rights (
     type: plSqlFunctionBody
     settings {
         plsqlFunctionBody:
-             ```plsql
-            return helios_service.pkg_role.f_has_role(
+            ```plsql
+            return helios_service.pkg_role.f_has_min_role(
                 pi_username  => apex_application.g_user,
                 pi_role_name => helios_service.pkg_role_const.gc_role_admin
             );
@@ -16,14 +16,13 @@ authorization administration-rights (
 )
 
 
-
 authorization viewer-rights (
     name: Viewer Rights
     type: plSqlFunctionBody
     settings {
         plsqlFunctionBody:
             ```plsql
-            return helios_service.pkg_role.f_has_role(
+            return helios_service.pkg_role.f_has_min_role(
                 pi_username  => apex_application.g_user,
                 pi_role_name => helios_service.pkg_role_const.gc_role_viewer
             );

@@ -12,6 +12,7 @@ page 1 (
     security {
         pageAccessProtection: argumentsMustHaveChecksum
         formAutoComplete: false
+        authorizationScheme: @viewer-rights
     }
 
     region breadcrumb (

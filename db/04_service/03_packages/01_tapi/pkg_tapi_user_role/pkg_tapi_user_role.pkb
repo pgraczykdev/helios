@@ -152,5 +152,43 @@ CREATE OR REPLACE PACKAGE BODY helios_service.pkg_tapi_user_role AS
             RAISE;
     END f_active_user_has_role;
 
+    -- ------------------------------------------------------------------------
+    -- 5. FUNCTION f_active_user_has_min_role_level
+    -- ------------------------------------------------------------------------
+    /**
+     * Checks via V_USER_ROLE whether an active user holds at least the given role level.
+     *
+     * @param  pi_username   Normalized username.
+     * @param  pi_role_level Level of the role.
+     * @return TRUE if the user is active and holds a role at least at the given level, FALSE otherwise.
+     */
+    FUNCTION f_active_user_has_min_role_level(
+        pi_username   IN t_username,
+        pi_role_level IN t_role_level
+    ) RETURN BOOLEAN IS
+        lc_scope CONSTANT VARCHAR2(100 CHAR) := gc_scope_prefix || 'f_active_user_has_min_role_level';
+        l_params logger.tab_param;
+        l_exists BOOLEAN := FALSE;
+    BEGIN
+        SELECT CASE WHEN EXISTS (
+            SELECT 1
+              FROM helios_service.v_user_role
+             WHERE 1=1
+               AND username   =  pi_username
+               AND role_level <= pi_role_level
+               AND is_active  =  TRUE
+        ) THEN TRUE ELSE FALSE END
+          INTO l_exists
+          FROM dual;
+
+        RETURN l_exists;
+    EXCEPTION
+        WHEN OTHERS THEN
+            logger.append_param(p_params => l_params, p_name => 'pi_username', p_val => pi_username);
+            logger.append_param(p_params => l_params, p_name => 'pi_role_level', p_val => pi_role_level);
+            logger.log_error(p_text => 'Failed to check active user role membership by minimum role level', p_scope => lc_scope, p_params => l_params);
+            RAISE;
+    END f_active_user_has_min_role_level;
+
 END pkg_tapi_user_role;
 /

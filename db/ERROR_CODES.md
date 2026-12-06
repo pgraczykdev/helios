@@ -69,7 +69,7 @@ Source: `db/04_service/03_packages/03_logic/pkg_role/pkg_role_err.pks`
 
 | Code | Constant | Named Exception | Description |
 | :--- | :--- | :--- | :--- |
-| `-20120` | `gc_err_code_invalid_input` | `e_invalid_input` | Missing or blank `pi_role_name` |
+| `-20120` | `gc_err_code_invalid_input` | `e_invalid_input` | Missing or blank `pi_role_name`, or missing `pi_role_level` (`p_ensure_role`) |
 | ~~`-20121`~~ | — | — | **Retired.** Role not found is now raised by `pkg_tapi_role_err` (`-20185`) |
 | ~~`-20122`~~ | — | — | **Retired.** User not found is now raised by `pkg_tapi_user_err` (`-20180`) |
 

@@ -57,17 +57,21 @@ CREATE OR REPLACE PACKAGE BODY helios_service.pkg_role AS
     /**
      * Idempotently creates an RBAC role in ROLE_TBL if it does not already exist.
      *
-     * @param  pi_role_name Role name (normalized to uppercase, e.g. ADMIN, VIEWER).
+     * @param  pi_role_name  Role name (normalized to uppercase, e.g. ADMIN, VIEWER).
+     * @param  pi_role_level Role level.
      * @throws -20120 If pi_role_name is NULL or blank.
+     * @throws -20120 If pi_role_level is NULL.
      */
     PROCEDURE p_ensure_role(
-        pi_role_name IN t_role_name
+        pi_role_name  IN t_role_name,
+        pi_role_level IN t_role_level
     ) IS
         lc_scope    CONSTANT VARCHAR2(100 CHAR) := gc_scope_prefix || 'p_ensure_role';
         l_params    logger.tab_param;
         l_role_name t_role_name := UPPER(TRIM(pi_role_name));
     BEGIN
         logger.append_param(p_params => l_params, p_name => 'pi_role_name', p_val => l_role_name);
+        logger.append_param(p_params => l_params, p_name => 'pi_role_level', p_val => pi_role_level);
         logger.log(p_text => 'START', p_scope => lc_scope, p_params => l_params);
 
         IF l_role_name IS NULL THEN
@@ -77,8 +81,18 @@ CREATE OR REPLACE PACKAGE BODY helios_service.pkg_role AS
             );
         END IF;
 
+        IF pi_role_level IS NULL THEN
+            RAISE_APPLICATION_ERROR(
+                pkg_role_err.gc_err_code_invalid_input,
+                pkg_role_err.gc_err_msg_invalid_input || 'pi_role_level'
+            );
+        END IF;
+
         IF NOT pkg_tapi_role.f_exists_name(pi_role_name => l_role_name) THEN
-            pkg_tapi_role.p_ins(pi_role_name => l_role_name);
+            pkg_tapi_role.p_ins(
+                pi_role_name  => l_role_name,
+                pi_role_level => pi_role_level
+            );
             logger.log_info(p_text => 'Created role ' || l_role_name, p_scope => lc_scope);
         END IF;
 
@@ -121,7 +135,11 @@ CREATE OR REPLACE PACKAGE BODY helios_service.pkg_role AS
         l_role_id := pkg_tapi_role.f_get_id_by_name(pi_role_name => l_role_name);
 
         IF NOT pkg_tapi_user_role.f_exists(pi_user_id => l_user_id, pi_role_id => l_role_id) THEN
-            pkg_tapi_user_role.p_ins(pi_user_id => l_user_id, pi_role_id => l_role_id);
+            pkg_tapi_user_role.p_ins(
+                pi_user_id => l_user_id,
+                pi_role_id => l_role_id
+            );
+
             pkg_user_activity.p_log_activity(
                 pi_user_id       => l_user_id,
                 pi_activity_type => pkg_user_activity_const.gc_act_role_granted
@@ -232,6 +250,53 @@ CREATE OR REPLACE PACKAGE BODY helios_service.pkg_role AS
             logger.log_error(p_text => 'Failed to evaluate user role membership', p_scope => lc_scope, p_params => l_params);
             RETURN FALSE;
     END f_has_role;
+
+    -- ------------------------------------------------------------------------
+    -- 7. FUNCTION f_has_min_role
+    -- ------------------------------------------------------------------------
+    /**
+     * Checks whether an active user holds at least the specified role.
+     *
+     * @param  pi_username  Username (matched case-insensitively, e.g. :APP_USER).
+     * @param  pi_role_name Role name to check.
+     * @return TRUE if the user is active and holds at least the role, FALSE otherwise.
+     */
+    FUNCTION f_has_min_role(
+        pi_username  IN t_username,
+        pi_role_name IN t_role_name
+    ) RETURN BOOLEAN IS
+        lc_scope           CONSTANT VARCHAR2(100 CHAR) := gc_scope_prefix || 'f_has_min_role';
+        l_params           logger.tab_param;
+        l_username         t_username  := LOWER(TRIM(pi_username));
+        l_role_name        t_role_name := UPPER(TRIM(pi_role_name));
+        l_role_level       t_role_level;
+        l_has_min_role_lvl BOOLEAN     := FALSE;
+    BEGIN
+        logger.append_param(p_params => l_params, p_name => 'pi_username', p_val => l_username);
+        logger.append_param(p_params => l_params, p_name => 'pi_role_name', p_val => l_role_name);
+        logger.log(p_text => 'START', p_scope => lc_scope, p_params => l_params);
+
+        IF l_username IS NULL OR l_role_name IS NULL THEN
+            logger.log(p_text => 'END', p_scope => lc_scope);
+            RETURN FALSE;
+        END IF;
+
+        l_role_level := pkg_tapi_role.f_get_level_by_name(
+            pi_role_name => l_role_name
+        );
+
+        l_has_min_role_lvl := pkg_tapi_user_role.f_active_user_has_min_role_level(
+            pi_username   => l_username,
+            pi_role_level => l_role_level
+        );
+
+        logger.log(p_text => 'END', p_scope => lc_scope);
+        RETURN l_has_min_role_lvl;
+    EXCEPTION
+        WHEN OTHERS THEN
+            logger.log_error(p_text => 'Failed to evaluate user role level', p_scope => lc_scope, p_params => l_params);
+            RETURN FALSE;
+    END f_has_min_role;
 
 END pkg_role;
 /
