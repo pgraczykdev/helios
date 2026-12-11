@@ -23,3 +23,23 @@ file "icons/app-icon-512.png" (
     charSet: utf-8
 )
 
+file "icons/app-icon.svg" (
+    mimeType: image/svg+xml
+    charSet: utf-8
+)
+
+file "hero/login-hero.webp" (
+    mimeType: image/webp
+    charSet: utf-8
+)
+
+file "css/general.css" (
+    mimeType: text/css
+    charSet: utf-8
+)
+
+file "css/login.css" (
+    mimeType: text/css
+    charSet: utf-8
+)
+
