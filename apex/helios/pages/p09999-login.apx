@@ -1,10 +1,17 @@
 page 9999 (
     name: Login Page
     alias: LOGIN
-    title: Helios - Log In
+    title: Sign In | Helios
     appearance {
         pageTemplate: @/login
-        templateOptions: #DEFAULT#
+        templateOptions: [
+            #DEFAULT#
+            t-LoginPage--split
+        ]
+        cssClasses: helios-login
+    }
+    css {
+        fileUrls: #APP_FILES#css/login.css
     }
     navigation {
         warnOnUnsavedChanges: false
@@ -15,8 +22,73 @@ page 9999 (
         formAutoComplete: false
     }
 
+    region hero (
+        name: Hero Image
+        type: staticContent
+        layout {
+            sequence: 30
+            slot: backgroundImage
+        }
+        appearance {
+            template: @/blank-with-attributes
+            cssClasses: hero-container
+        }
+        source {
+            htmlCode:
+                ```html
+                <section class="hero">
+                  <img src="#APP_FILES#hero/login-hero.webp" alt="" fetchpriority="high">
+                  <div class="hero-caption">
+                    <span class="hero-eyebrow">Renewable energy analytics</span>
+                    <h2 class="hero-title">Follow the global energy transition</h2>
+                    <p class="hero-text">Electricity generation, renewable shares and country rankings, enriched with AI insights and built on open data from Ember.</p>
+                  </div>
+                </section>
+                ```
+        }
+    )
+
+    region brand (
+        name: Brand
+        type: staticContent
+        layout {
+            sequence: 5
+            slot: bodyHeader
+        }
+        appearance {
+            template: @/blank-with-attributes
+        }
+        source {
+            htmlCode:
+                ```html
+                <div class="helios-brand">
+                  <img class="helios-brand-logo" src="#APP_FILES#icons/app-icon-144-rounded.png" alt="">
+                  <span class="helios-brand-name">&APP_NAME.</span>
+                </div>
+                ```
+        }
+    )
+
+    region attribution (
+        name: Attribution
+        type: staticContent
+        layout {
+            sequence: 40
+            slot: bodyFooter
+        }
+        appearance {
+            template: @/blank-with-attributes
+        }
+        source {
+            htmlCode:
+                ```html
+                <p class="helios-attribution">Energy data by <a href="https://ember-energy.org" target="_blank" rel="noopener noreferrer">Ember</a>, licensed CC BY 4.0.</p>
+                ```
+        }
+    )
+
     region helios (
-        name: Helios
+        name: Welcome back
         type: staticContent
         layout {
             sequence: 10
@@ -24,10 +96,13 @@ page 9999 (
         }
         appearance {
             template: @/login
-            templateOptions: #DEFAULT#
+            templateOptions: [
+                #DEFAULT#
+                t-Login-region--headerTitle js-removeLandmark
+            ]
         }
-        image {
-            fileUrl: #APP_FILES#icons/app-icon-512.png
+        source {
+            htmlCode: <p class="helios-subtitle">Sign in to explore renewable energy insights.</p>
         }
     )
 

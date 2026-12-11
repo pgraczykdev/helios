@@ -1,0 +1,14 @@
+/*
+ * Helios design tokens. Loaded on every page; defines variables only, no element styles.
+ */
+
+:root {
+    --helios-sun-400: #fbbf24;
+    --helios-sun-500: #f59e0b;
+    --helios-sun-600: #d97706;
+    --helios-sun-700: #b45309;
+    --helios-ink-900: #0f172a;
+    --helios-ink-600: #475569;
+    --helios-surface: #ffffff;
+    --helios-gradient-sun: linear-gradient(135deg, var(--helios-sun-400) 0%, var(--helios-sun-600) 100%);
+}

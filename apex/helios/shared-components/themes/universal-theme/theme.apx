@@ -12,7 +12,9 @@ theme universal-theme (
         ]
     }
     css {
-        fileUrls: #THEME_FILES#css/Core#MIN#.css?v=#APEX_VERSION#
+        fileUrls: [
+            #THEME_FILES#css/Core#MIN#.css?v=#APEX_VERSION#
+        ]
     }
     componentDefaults {
         page: @/standard
