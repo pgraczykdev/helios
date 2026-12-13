@@ -45,6 +45,7 @@ default_args = {
     schedule="0 4 * * *",
     start_date=datetime(2026, 1, 1),
     catchup=False,
+    max_active_runs=1,
     tags=["helios", "energy", "oracle", "elt"],
 )
 def helios_elt_dag():
@@ -158,7 +159,7 @@ def helios_elt_dag():
     # =========================================================================
     # Step 4: AI Insight Generation
     # =========================================================================
-    @task
+    @task(execution_timeout=timedelta(minutes=20))
     def task_generate_insights(transformation_result: TransformationResult | None = None) -> InsightGenerationResult:
         """Generate AI insights based on the DWH transformation result (best-effort)."""
         res = generate_insights(transformation_result=transformation_result)

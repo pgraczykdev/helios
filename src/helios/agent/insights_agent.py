@@ -1,10 +1,11 @@
 """Module providing the InsightsAgent for generating and saving energy insight reports."""
-from http import HTTPStatus
+import httpx
 import logging
 import os
 import time
-from typing import Any
 
+from http import HTTPStatus
+from typing import Any
 from google import genai
 from google.genai import errors, types
 
@@ -37,10 +38,18 @@ class InsightsAgent:
     ) -> None:
         """Initializes the AI agent with a database connector, Gemini client, and retry parameters."""
         self.connector = connector
-        self.client = client or genai.Client()
+        self.client = client or self._create_client()
         self.model_name = model_name or os.getenv("GEMINI_MODEL", "gemini-3.8-flash")
         self.max_retries = max_retries
         self.backoff_seconds = backoff_seconds
+
+    def _create_client(self) -> genai.Client:
+        """Creates and returns a Gemini client initialized with the API key and timeout."""
+        gemini_api_key = os.getenv("GEMINI_API_KEY")
+        if not gemini_api_key:
+            raise ValueError("GEMINI_API_KEY environment variable is not set")
+        gemini_timeout = 1 * 60 * 1000  # 1 minute
+        return genai.Client(api_key=gemini_api_key, http_options=types.HttpOptions(timeout=gemini_timeout))
 
     def _fetch_country_mix_data(
         self,
@@ -214,6 +223,12 @@ class InsightsAgent:
                     except AgentResponseValidationError:
                         raise
 
+                    except httpx.TimeoutException as e:
+                        logger.warning(f"Timeout error while invoking {self.model_name}: {e}")
+                        if attempt == self.max_retries:
+                            raise AgentServiceUnavailableError(
+                                f"{self.model_name} encountered a timeout after {self.max_retries} attempts: {err_detail}"
+                            ) from e
                     except Exception as e:
                         logger.error(f"Unexpected error while invoking {self.model_name}: {e}")
                         raise AgentError(f"Unexpected {self.model_name} error: {e}") from e

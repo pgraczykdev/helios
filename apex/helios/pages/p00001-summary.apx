@@ -8,6 +8,7 @@ page 1 (
     }
     navigation {
         cursorFocus: doNotFocusCursor
+        warnOnUnsavedChanges: false
     }
     security {
         pageAccessProtection: argumentsMustHaveChecksum

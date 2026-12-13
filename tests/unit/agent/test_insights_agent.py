@@ -1,7 +1,8 @@
 """Unit tests for InsightsAgent with mocked database and Gemini client."""
+import pytest
+import os
 from http import HTTPStatus
 from unittest.mock import MagicMock
-import pytest
 from google.genai import errors
 
 from helios.agent.exceptions import (
@@ -38,6 +39,20 @@ def sample_report() -> EnergyInsightReport:
         full_markdown_report="# Full Executive Summary\n\nPoland accelerated decarbonization...",
     )
 
+def test_throws_error_if_client_and_gemini_api_key_is_missing(mock_db):
+    """Verify that InsightsAgent raises an error if client is not provided."""
+    connector, cursor = mock_db
+    os.environ.pop("GEMINI_API_KEY", None)
+    with pytest.raises(ValueError, match="GEMINI_API_KEY environment variable is not set"):
+        InsightsAgent(connector=connector, client=None)
+
+
+def test_creates_agent_with_client_and_api_key(mock_db):
+    """Verify that InsightsAgent can be created when client and GEMINI_API_KEY are provided."""
+    connector, cursor = mock_db
+    agent = InsightsAgent(connector=connector, client=MagicMock())
+    assert agent is not None
+   
 
 def test_fetch_country_mix_data_success(mock_db) -> None:
     """Verify fetching and mapping country mix data from database view."""
