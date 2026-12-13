@@ -8,6 +8,7 @@ page 10 (
     }
     navigation {
         cursorFocus: doNotFocusCursor
+        warnOnUnsavedChanges: false
     }
     security {
         authorizationScheme: @administration-rights

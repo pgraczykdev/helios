@@ -47,10 +47,11 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
-    entrypoint: /bin/bash
     command:
+      - bash
       - -c
       - |
+        set -e
         airflow db migrate
         airflow users create \
           --username admin \
